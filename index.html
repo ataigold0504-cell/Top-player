@@ -157,9 +157,15 @@ video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-
 .cam-count{position:absolute;top:12px;inset-inline-start:12px;background:rgba(0,0,0,.65);
   border-radius:14px;padding:8px 16px;font-weight:900;font-size:20px}
 /* quiz */
-.q-opt{display:block;width:100%;text-align:right;background:var(--card);border:1.5px solid var(--line);
+.q-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:var(--card);border:1.5px solid var(--line);
   color:var(--ink);border-radius:18px;padding:17px 18px;font-size:18px;font-weight:800;margin-bottom:10px;box-shadow:var(--shadow)}
 .q-opt:active,.q-opt.on{border-color:var(--orange);background:#fff1e8}
+.q-opt .box{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);
+  display:grid;place-items:center;font-size:15px;font-weight:900;color:#fff;background:#fff}
+.q-opt.multi .box{border-radius:8px}
+.q-opt.on .box{background:var(--orange);border-color:var(--orange)}
+.quiz-next{position:sticky;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  margin-top:8px;box-shadow:0 12px 28px rgba(255,90,0,.35)}
 /* progress */
 .chart{display:flex;align-items:flex-end;gap:5px;height:130px;padding-top:10px}
 .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -1295,12 +1301,22 @@ var FREE_SHOOTING = {
   cue: "מפת הקליעות שלך נבנית מהאזורים שתבחר. תזרוק גם מהאזורים החלשים."
 };
 var HARDEST_CATEGORY = {
+  "שלשות": "shooting",
+  "קליעה מחצי מרחק": "shooting",
+  "עונשין": "shooting",
   "קליעה": "shooting",
   "כדרור ושליטה": "handles",
+  "סיומות בצבע": "finishing",
   "סיומות": "finishing",
   "אחד על אחד": "moves",
   "הגנה": "defense",
   "כושר וקפיצה": "athletic"
+};
+var HARDEST_TAG = {
+  "שלשות": "שלשות",
+  "קליעה מחצי מרחק": "עלייה מכדרור",
+  "עונשין": "עונשין",
+  "כדרור ושליטה": "שליטה"
 };
 var HIGH_IMPACT = new Set([
   "squat-jumps",
@@ -1336,8 +1352,9 @@ function buildPersonalPlan(answers) {
   const hasHoop = answers.place === "מגרש עם סל" || answers.place === "";
   const atHome = answers.place === "בבית";
   const eliteFirst = answers.level === "משחק בליגה" || answers.level === "מתקדם";
-  const diffCap = answers.level === "מתחיל" ? 2 : 3;
-  const hasPain = answers.pain !== "" && answers.pain !== "אין";
+  const diffCap = answers.level === "מתחיל" || answers.age === "עד 12" ? 2 : 3;
+  const painList = Array.isArray(answers.pain) ? answers.pain : answers.pain ? [answers.pain] : [];
+  const hasPain = painList.some((p) => p !== "אין");
   const eligible = (drill) => {
     if (!hasHoop && drill.kind !== "reps")
       return false;
@@ -1368,14 +1385,41 @@ function buildPersonalPlan(answers) {
     addFirstOf(["eyes-up", "cross-front", "two-ball"]);
   else
     addFirstOf(["right-weak-fix", "eyes-up", "pound-right"]);
-  const hardestCat = HARDEST_CATEGORY[answers.hardest] ?? "handles";
-  let hardestPicks = byCategory(hardestCat);
-  if (hardestCat === "handles" && answers.weakHand === "ימין") {
-    hardestPicks = [...hardestPicks].sort((a, b) => Number(b.tags.includes("יד ימין")) - Number(a.tags.includes("יד ימין")));
-  }
+  const hardestList = (Array.isArray(answers.hardest) ? answers.hardest : answers.hardest ? [answers.hardest] : [])
+    .filter((label) => HARDEST_CATEGORY[label]);
+  if (!hardestList.length)
+    hardestList.push("כדרור ושליטה");
+  const hardestCats = [...new Set(hardestList.map((label) => HARDEST_CATEGORY[label]))];
+  const hardestQueues = hardestList.map((label) => {
+    const cat = HARDEST_CATEGORY[label];
+    const tag = HARDEST_TAG[label];
+    return byCategory(cat).filter((drill) => drill.id !== "free-throws").sort((a, b) => {
+      const tagScore = (drill) => tag && drill.tags.includes(tag) ? 2 : 0;
+      const weakScore = (drill) => cat === "handles" && answers.weakHand === "ימין" && drill.tags.includes("יד ימין") ? 1 : 0;
+      return tagScore(b) + weakScore(b) - (tagScore(a) + weakScore(a));
+    });
+  });
   const hardestCount = answers.sessionMinutes >= 90 ? 5 : answers.sessionMinutes >= 60 ? 4 : answers.sessionMinutes >= 45 ? 3 : 2;
-  for (const drill of hardestPicks.slice(0, hardestCount))
-    add(drill);
+  let addedHardest = 0;
+  const hardestPointers = hardestQueues.map(() => 0);
+  while (addedHardest < hardestCount) {
+    let progressed = false;
+    for (let qi = 0; qi < hardestQueues.length; qi++) {
+      if (addedHardest >= hardestCount)
+        break;
+      const queue = hardestQueues[qi];
+      while (hardestPointers[qi] < queue.length && plan.some((d) => d.id === queue[hardestPointers[qi]].id))
+        hardestPointers[qi]++;
+      const drill = queue[hardestPointers[qi]++];
+      if (drill) {
+        progressed = true;
+        if (add(drill))
+          addedHardest++;
+      }
+    }
+    if (!progressed)
+      break;
+  }
   if (answers.weakHand === "ימין") {
     addFirstOf(["pull-up-right", "in-out", "layup-right", "hesitation-go"]);
   } else if (answers.weakHand === "שמאל") {
@@ -1390,15 +1434,15 @@ function buildPersonalPlan(answers) {
   } else {
     addFirstOf(["euro-step", "jab-go", "floater", "help-recover"]);
   }
-  if (answers.pain === "קרסול")
+  if (painList.includes("קרסול"))
     addFirstOf(["ankle-strength", "bulgarian-split"]);
-  else if (answers.pain === "ברך")
+  if (painList.includes("ברך"))
     addFirstOf(["bulgarian-split", "ankle-strength"]);
-  else if (hasPain)
+  if (hasPain && !painList.includes("קרסול") && !painList.includes("ברך"))
     addFirstOf(["core-rotation", "bulgarian-split"]);
   if (!hasHoop) {
     addFirstOf(["two-ball", "cross-front", "defensive-slide", "core-rotation"]);
-  } else if (hardestCat === "shooting") {
+  } else if (hardestCats.includes("shooting")) {
     addFirstOf(["floater", "euro-step", "layup-right"]);
   } else {
     addFirstOf(["catch-shoot", "transition-three", "pull-up-right", "pull-up-left"]);
@@ -1407,8 +1451,8 @@ function buildPersonalPlan(answers) {
   while (plan.length > coreTarget)
     plan.pop();
   const padOrder = [
-    hardestCat,
-    ...["handles", "shooting", "finishing", "moves", "defense", "athletic"].filter((cat) => cat !== hardestCat)
+    ...hardestCats,
+    ...["handles", "shooting", "finishing", "moves", "defense", "athletic"].filter((cat) => !hardestCats.includes(cat))
   ];
   const padQueues = padOrder.map((cat) => byCategory(cat).filter((drill) => drill.id !== "free-throws"));
   const planMinutes = () => plan.reduce((sum, d) => sum + d.minutes, 0) + (hasHoop && !plan.some((d) => d.id === "free-throws") ? 8 : 0);
@@ -1790,7 +1834,7 @@ function viewHome(){
       '<b style="color:var(--orange);font-size:20px">+'+mp.mission.xp+' XP</b></div>';
   if(plan){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
-    html+='<h2 class="sec">התוכנית שלי</h2><p class="sec-sub">'+plan.length+' תרגילים · כ-'+mins+' דקות · ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
+    html+='<h2 class="sec">התוכנית שלי</h2><p class="sec-sub">'+plan.length+' תרגילים · כ-'+mins+' דקות'+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+' · ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
       '<div class="card">'+plan.map(function(d,i){
         return '<button class="plan-row'+(done[d.id]?" done":"")+'" onclick="openDrill(\''+d.id+'\')">'+
           '<span class="n">'+(done[d.id]?"✓":i+1)+'</span>'+esc(d.name)+'<span class="m">'+d.minutes+' דק׳</span></button>';
@@ -1798,7 +1842,7 @@ function viewHome(){
       '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="startPlan()">התחל אימון</button>'+
       '<button class="btn ghost" onclick="openQuiz()">שנה תשובות</button></div></div>';
   } else {
-    html+='<h2 class="sec">תוכנית שבנויה עליך</h2><p class="sec-sub">9 שאלות קצרות: עמדה, יד חלשה, מה הכי קשה לך וכמה זמן יש לך במגרש.</p>'+
+    html+='<h2 class="sec">תוכנית שבנויה עליך</h2><p class="sec-sub">10 שאלות קצרות: גיל, עמדה, יד חלשה, מה קשה לך (אפשר לבחור כמה) וכמה זמן יש לך במגרש.</p>'+
       '<div class="big-card"><h3>האימון שלך.<br>לא של אף אחד אחר.</h3>'+
       '<p>יד חלשה, הטעיית היסוס, קליעה בעייפות — מה שאתה צריך, ברמה שלך.</p>'+
       '<button class="btn" onclick="openQuiz()">מתחילים</button></div>';
@@ -1858,7 +1902,7 @@ function viewWorkouts(){
   if(plan){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     html+='<div class="big-card" style="margin-bottom:14px"><h3>התוכנית האישית שלי</h3>'+
-      '<p>'+plan.length+' תרגילים · כ-'+mins+' דקות · '+esc(store.answers.position)+' · יד חלשה: '+esc(store.answers.weakHand)+'</p>'+
+      '<p>'+plan.length+' תרגילים · כ-'+mins+' דקות · '+esc(store.answers.position)+' · יד חלשה: '+esc(store.answers.weakHand)+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+'</p>'+
       '<button class="btn" onclick="startPlan()">התחל</button> '+
       '<button class="btn ghost" onclick="openQuiz()">שנה תשובות</button></div>';
   }
@@ -2164,29 +2208,43 @@ function stopCam(){
 
 /* ---------- questionnaire ---------- */
 var QUESTIONS=[
+  {key:"age",q:"בן כמה אתה?",opts:["עד 12","13–14","15–16","17–18","19 ומעלה"]},
   {key:"position",q:"באיזו עמדה אתה משחק?",opts:["רכז","קומבו גארד","קלע","פורוורד","סנטר"]},
   {key:"shootingHand",q:"באיזו יד אתה זורק?",opts:["ימין","שמאל"]},
   {key:"weakHand",q:"איזו יד חלשה יותר בכדרור?",opts:["ימין","שמאל","שתיהן חזקות"]},
-  {key:"hardest",q:"מה הכי קשה לך במשחק?",opts:["קליעה","כדרור ושליטה","סיומות","אחד על אחד","הגנה","כושר וקפיצה"]},
+  {key:"hardest",q:"מה קשה לך במשחק?",multi:true,opts:["שלשות","קליעה מחצי מרחק","כדרור ושליטה","סיומות בצבע","אחד על אחד","הגנה","כושר וקפיצה","עונשין"]},
   {key:"sessionMinutes",q:"כמה זמן אתה במגרש בכל פעם?",opts:[30,45,60,90,120],labels:["30 דקות","45 דקות","שעה","שעה וחצי","שעתיים"]},
   {key:"daysPerWeek",q:"כמה ימים בשבוע אתה מתאמן לבד?",opts:[2,3,4,5,6],labels:["2","3","4","5","6"]},
   {key:"level",q:"מה הרמה שלך?",opts:["מתחיל","בינוני","מתקדם","משחק בליגה"]},
   {key:"place",q:"איפה אתה מתאמן?",opts:["מגרש עם סל","מגרש בלי סל","בבית"]},
-  {key:"pain",q:"יש משהו שכואב או פציעה שחוזרים ממנה?",opts:["אין","קרסול","ברך","גב","אחר"]}
+  {key:"pain",q:"יש משהו שכואב או פציעה שחוזרים ממנה?",multi:true,opts:["אין","קרסול","ברך","גב","אחר"]}
 ];
+function hardestText(a){
+  if(!a||!a.hardest) return "";
+  return Array.isArray(a.hardest)?a.hardest.join(", "):a.hardest;
+}
 var quiz=null;
 function openQuiz(){ quiz={step:0,answers:{}}; renderQuiz(); }
-function renderQuiz(){
+function renderQuiz(keepScroll){
   var q=QUESTIONS[quiz.step];
   var pct=Math.round(quiz.step/QUESTIONS.length*100);
+  var scrollTop=keepScroll?$("screen").scrollTop:0;
+  var selected=q.multi?(quiz.answers[q.key]||[]):[quiz.answers[q.key]];
   openScreen('<div class="topbar"><button class="back" onclick="quizBack()" aria-label="חזרה">›</button>'+
     '<h2>התוכנית שלי</h2><span class="tag">'+(quiz.step+1)+'/'+QUESTIONS.length+'</span></div>'+
   '<div class="wrap"><div class="bar" style="margin:18px 0"><i style="width:'+pct+'%"></i></div>'+
-  '<h2 class="sec" style="margin-top:0">'+esc(q.q)+'</h2><div style="height:14px"></div>'+
+  '<h2 class="sec" style="margin-top:0">'+esc(q.q)+'</h2>'+
+  (q.multi?'<p class="sec-sub">אפשר לבחור כמה שרוצים, ואז לוחצים המשך.</p>':'<div style="height:14px"></div>')+
   q.opts.map(function(o,i){
     var label=q.labels?q.labels[i]:o;
-    return '<button class="q-opt" onclick="quizPick('+i+')">'+esc(label)+'</button>';
-  }).join("")+'</div>');
+    var on=selected.indexOf(o)>=0;
+    return '<button class="q-opt'+(q.multi?' multi':'')+(on?' on':'')+'" aria-pressed="'+on+'" onclick="quizPick('+i+')">'+
+      '<span class="box">'+(on?'✓':'')+'</span>'+esc(label)+'</button>';
+  }).join("")+
+  (q.multi?'<button class="btn orange block quiz-next" '+(selected.length?'':'disabled ')+'onclick="quizNext()">'+
+    (selected.length?'המשך · נבחרו '+selected.length:'בחר לפחות אחד')+'</button>':'')+
+  '</div>');
+  if(keepScroll) $("screen").scrollTop=scrollTop;
 }
 function quizBack(){
   if(quiz.step>0){ quiz.step--; renderQuiz(); }
@@ -2194,7 +2252,23 @@ function quizBack(){
 }
 function quizPick(i){
   var q=QUESTIONS[quiz.step];
+  if(q.multi){
+    var list=(quiz.answers[q.key]||[]).slice();
+    var value=q.opts[i];
+    if(value==="אין") list=list.indexOf("אין")>=0?[]:["אין"];
+    else{
+      list=list.filter(function(v){return v!=="אין";});
+      var at=list.indexOf(value);
+      if(at>=0) list.splice(at,1); else list.push(value);
+    }
+    quiz.answers[q.key]=list;
+    renderQuiz(true);
+    return;
+  }
   quiz.answers[q.key]=q.opts[i];
+  quizNext();
+}
+function quizNext(){
   if(quiz.step<QUESTIONS.length-1){ quiz.step++; renderQuiz(); }
   else{
     store.answers=quiz.answers; save(); quiz=null;
@@ -2202,7 +2276,7 @@ function quizPick(i){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     openScreen('<div class="wrap" style="padding-top:40px"><div style="font-size:56px;text-align:center">🎯</div>'+
       '<h2 class="sec" style="text-align:center">התוכנית שלך מוכנה</h2>'+
-      '<p class="sec-sub" style="text-align:center">'+plan.length+' תרגילים · כ-'+mins+' דקות · ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
+      '<p class="sec-sub" style="text-align:center">'+plan.length+' תרגילים · כ-'+mins+' דקות · גיל '+esc(store.answers.age||"")+' · קשה לך: '+esc(hardestText(store.answers))+'<br>ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
       '<div class="card">'+plan.map(function(d,i){
         return '<button class="plan-row" onclick="openDrill(\''+d.id+'\')"><span class="n">'+(i+1)+'</span>'+esc(d.name)+
           '<span class="m">'+d.minutes+' דק׳</span></button>';
