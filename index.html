@@ -1391,7 +1391,13 @@ var SHOOT_CHALLENGES = [
     segments: [{ zone: "ft", count: 15, label: "קו העונשין" }] },
   { id: "ft30", group: "עונשין", name: "30 עונשין", desc: "30 זריקות מהקו. הריכוז בזריקה ה־30 כמו בראשונה.", xp: 70, par: 70,
     segments: [{ zone: "ft", count: 30, label: "קו העונשין" }] },
+  { id: "ft40", group: "עונשין", name: "40 עונשין", desc: "40 זריקות מהקו. אותה שגרה, אותו ריכוז, מהראשונה עד האחרונה.", xp: 90, par: 75,
+    segments: [{ zone: "ft", count: 40, label: "קו העונשין" }] },
+  { id: "ft50", group: "עונשין", name: "50 עונשין", desc: "50 זריקות מהקו. מבחן ריכוז אמיתי: מי שומר טכניקה גם בזריקה ה־50.", xp: 110, par: 75,
+    segments: [{ zone: "ft", count: 50, label: "קו העונשין" }] },
   { id: "ft-streak8", group: "עונשין", name: "8 עונשין ברצף", desc: "זורקים עד שמקלעים 8 ברצף. החטאה אחת מאפסת את הרצף.", xp: 90, par: 0, streak: 8,
+    segments: [{ zone: "ft", count: 0, label: "קו העונשין" }] },
+  { id: "ft-streak10", group: "עונשין", name: "10 עונשין ברצף", desc: "זורקים עד שמקלעים 10 ברצף. החטאה אחת מאפסת הכול. זה של הגדולים.", xp: 120, par: 0, streak: 10,
     segments: [{ zone: "ft", count: 0, label: "קו העונשין" }] },
   { id: "three10", group: "שלשות", name: "10 שלשות", desc: "10 שלשות מכל נקודה מעבר לקשת. בחר נקודה במגרש לפני כל זריקה.", xp: 40, par: 35,
     segments: [{ zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
@@ -1405,17 +1411,30 @@ var SHOOT_CHALLENGES = [
     segments: [{ zone: "cornerL", count: 5, label: "פינה שמאל" }, { zone: "cornerR", count: 5, label: "פינה ימין" }] },
   { id: "corners20", group: "שלשות", name: "פינה לפינה: 20", desc: "10 שלשות מכל פינה. השלשה הכי שווה במשחק.", xp: 80, par: 40,
     segments: [{ zone: "cornerL", count: 10, label: "פינה שמאל" }, { zone: "cornerR", count: 10, label: "פינה ימין" }] },
+  { id: "corners30", group: "שלשות", name: "פינה לפינה: 30", desc: "15 שלשות מכל פינה, בלי מנוחה בין הצדדים. רגליים כבדות, יד יציבה.", xp: 100, par: 40,
+    segments: [{ zone: "cornerL", count: 15, label: "פינה שמאל" }, { zone: "cornerR", count: 15, label: "פינה ימין" }] },
+  { id: "three40", group: "שלשות", name: "40 שלשות", desc: "40 שלשות מכל נקודה מעבר לקשת. נפח של צלף, לא חימום.", xp: 90, par: 40,
+    segments: [{ zones: THREE_ZONES, count: 40, label: "שלשות", pick: true }] },
   { id: "arc25", group: "שלשות", name: "סיבוב הקשת: 25", desc: "5 שלשות מכל נקודה: פינה, כנף, למעלה, כנף, פינה.", xp: 80, par: 40,
     segments: [
       { zone: "cornerL", count: 5, label: "פינה שמאל" }, { zone: "wingL", count: 5, label: "כנף שמאל" },
       { zone: "top", count: 5, label: "למעלה" }, { zone: "wingR", count: 5, label: "כנף ימין" },
       { zone: "cornerR", count: 5, label: "פינה ימין" }] },
+  { id: "arc50", group: "שלשות", name: "סיבוב הקשת: 50", desc: "10 שלשות מכל נקודה: פינה, כנף, למעלה, כנף, פינה. כל הקשת, בלי רחמים.", xp: 130, par: 40,
+    segments: [
+      { zone: "cornerL", count: 10, label: "פינה שמאל" }, { zone: "wingL", count: 10, label: "כנף שמאל" },
+      { zone: "top", count: 10, label: "למעלה" }, { zone: "wingR", count: 10, label: "כנף ימין" },
+      { zone: "cornerR", count: 10, label: "פינה ימין" }] },
   { id: "three-streak3", group: "שלשות", name: "3 שלשות ברצף", desc: "זורקים שלשות עד שמקלעים 3 ברצף. החטאה מאפסת.", xp: 80, par: 0, streak: 3,
+    segments: [{ zones: THREE_ZONES, count: 0, label: "שלשות", pick: true }] },
+  { id: "three-streak5", group: "שלשות", name: "5 שלשות ברצף", desc: "זורקים שלשות עד שמקלעים 5 ברצף. החטאה מאפסת. יד חמה או כלום.", xp: 120, par: 0, streak: 5,
     segments: [{ zones: THREE_ZONES, count: 0, label: "שלשות", pick: true }] },
   { id: "mid10", group: "חצי מרחק", name: "10 חצי מרחק", desc: "5 זריקות מחצי מרחק שמאל, 5 מימין.", xp: 40, par: 50,
     segments: [{ zone: "midL", count: 5, label: "חצי מרחק שמאל" }, { zone: "midR", count: 5, label: "חצי מרחק ימין" }] },
   { id: "mid20", group: "חצי מרחק", name: "20 חצי מרחק", desc: "10 זריקות מכל צד. רואים בדיוק איזה צד חזק יותר.", xp: 70, par: 50,
     segments: [{ zone: "midL", count: 10, label: "חצי מרחק שמאל" }, { zone: "midR", count: 10, label: "חצי מרחק ימין" }] },
+  { id: "mid40", group: "חצי מרחק", name: "40 חצי מרחק", desc: "20 זריקות מכל צד. שני הצדדים נבחנים, אין צד חלש שמתחבא.", xp: 110, par: 55,
+    segments: [{ zone: "midL", count: 20, label: "חצי מרחק שמאל" }, { zone: "midR", count: 20, label: "חצי מרחק ימין" }] },
   { id: "mid50", group: "חצי מרחק", name: "50 חצי מרחק", desc: "25 זריקות מכל צד. מבחן אמיתי לקליעה מחצי מרחק.", xp: 130, par: 50,
     segments: [{ zone: "midL", count: 25, label: "חצי מרחק שמאל" }, { zone: "midR", count: 25, label: "חצי מרחק ימין" }] },
   { id: "mixed30", group: "עוד אתגרים", name: "אתגר מעורב: 30", desc: "10 עונשין, 10 חצי מרחק (5 מכל צד) ו־10 שלשות.", xp: 90, par: 50,
@@ -1425,6 +1444,13 @@ var SHOOT_CHALLENGES = [
       { zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
   { id: "layup20", group: "עוד אתגרים", name: "20 סיומים מתחת לסל", desc: "10 סיומים ביד ימין, 10 ביד שמאל. במהירות מלאה.", xp: 50, par: 80,
     segments: [{ zone: "paint", count: 10, label: "סיום ביד ימין" }, { zone: "paint", count: 10, label: "סיום ביד שמאל" }] },
+  { id: "layup40", group: "עוד אתגרים", name: "40 סיומים מתחת לסל", desc: "20 סיומים ביד ימין, 20 ביד שמאל. במהירות מלאה, גם כשהרגליים צורחות.", xp: 90, par: 85,
+    segments: [{ zone: "paint", count: 20, label: "סיום ביד ימין" }, { zone: "paint", count: 20, label: "סיום ביד שמאל" }] },
+  { id: "mixed60", group: "עוד אתגרים", name: "אתגר מעורב: 60", desc: "20 עונשין, 20 חצי מרחק (10 מכל צד) ו־20 שלשות. אימון קליעה שלם באתגר אחד.", xp: 150, par: 50,
+    segments: [
+      { zone: "ft", count: 20, label: "קו העונשין" },
+      { zone: "midL", count: 10, label: "חצי מרחק שמאל" }, { zone: "midR", count: 10, label: "חצי מרחק ימין" },
+      { zones: THREE_ZONES, count: 20, label: "שלשות", pick: true }] },
   { id: "mixed100", group: "עוד אתגרים", name: "אתגר ה־100 המעורב", desc: "25 עונשין, 25 חצי מרחק (13 שמאל, 12 ימין) ו־50 שלשות.", xp: 200, par: 50,
     segments: [
       { zone: "ft", count: 25, label: "קו העונשין" },
@@ -1433,8 +1459,8 @@ var SHOOT_CHALLENGES = [
 ];
 var SHOOT_GROUPS = ["עונשין", "שלשות", "חצי מרחק", "עוד אתגרים"];
 /* האתגר היומי: אתגר אחד לכל יום, מתחלף בחצות, זהה לכל מי שנכנס באותו יום */
-var DAILY_POOL = ["ft15", "three25", "mid20", "corners10", "mixed30", "ft-streak8",
-  "three10", "arc25", "layup20", "mid10", "three-streak3", "ft30"];
+var DAILY_POOL = ["ft40", "three50", "mid50", "corners30", "mixed60", "ft-streak10",
+  "three40", "arc50", "layup40", "mid40", "three-streak5", "ft50"];
 var DAILY_MISSIONS = [
   { key: "shots150", label: "זרוק 150 זריקות היום", metric: "shotsToday", target: 150, xp: 50 },
   { key: "makes60", label: "קלע 60 סלים היום", metric: "makesToday", target: 60, xp: 50 },
@@ -1982,7 +2008,7 @@ function dailyToday(){
     else if(chalPct(r.makes,r.attempts)>chalPct(best.makes,best.attempts)) best=r;
   });
   var granted=(store.dailyXp||{})[key];
-  var bonus=granted!==undefined?granted:(stats.todayDone?0:50+Math.min(50,(stats.streak+1)*10));
+  var bonus=granted!==undefined?granted:(stats.todayDone?0:80+Math.min(70,(stats.streak+1)*10));
   return {key:key,def:def,stats:stats,runs:runs,best:best,done:stats.todayDone,
     bonus:bonus,
     tomorrow:dailyDefForKey(keyOfOrdinal(dayOrdinal(key)+1))};
@@ -3356,7 +3382,7 @@ function finishChallenge(partial){
   if(dailyPassed){
     dailyStreakNow=dailyStats().streak;
     if((store.dailyXp||{})[todayKey()]===undefined){
-      dailyBonus=50+Math.min(50,dailyStreakNow*10);
+      dailyBonus=80+Math.min(70,dailyStreakNow*10);
       store.dailyXp=store.dailyXp||{}; store.dailyXp[todayKey()]=dailyBonus; save();
     }
   }
