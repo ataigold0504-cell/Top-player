@@ -252,6 +252,49 @@ video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-
 .break-row span{color:var(--muted)}
 .break-row b{color:var(--navy)}
 .record-badge{display:inline-block;background:var(--good);color:#fff;font-weight:900;border-radius:999px;padding:7px 18px;font-size:16px}
+/* daily challenge */
+.daily-card{background:linear-gradient(140deg,#162c6b,var(--navy) 55%,#0d1c47);color:#fff;border-radius:30px;
+  padding:22px 22px 20px;margin:14px 0;position:relative;overflow:hidden;box-shadow:0 16px 36px rgba(19,38,94,.28)}
+.daily-card::before{content:"";position:absolute;inset-inline-end:-185px;top:-165px;width:250px;height:250px;
+  border:22px solid rgba(255,90,0,.5);border-radius:50%}
+.daily-top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.daily-flame{flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:var(--orange);display:grid;place-items:center;
+  box-shadow:0 8px 20px rgba(255,90,0,.4)}
+.daily-flame svg{width:30px;height:30px}
+.daily-top .when{font-weight:800;color:#c9d5f5;font-size:14px}
+.daily-top h3{margin:0;font-size:22px;font-weight:900;line-height:1.15}
+.daily-streak{margin-inline-start:auto;text-align:center;flex:0 0 auto}
+.daily-streak b{display:block;font-size:34px;font-weight:900;line-height:1;color:#ffb37a;font-family:Archivo,Heebo,sans-serif}
+.daily-streak span{font-size:12.5px;font-weight:800;color:#c9d5f5}
+.daily-card .chal-name{font-size:clamp(28px,8vw,40px);font-weight:900;line-height:1.1;margin:16px 0 4px;position:relative;z-index:1}
+.daily-card .chal-desc{margin:0;color:#c9d5f5;font-weight:600;line-height:1.55;position:relative;z-index:1;max-width:560px}
+.daily-meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;position:relative;z-index:1}
+.daily-meta span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  padding:7px 14px;font-weight:800;font-size:14px}
+.daily-meta span.done{background:var(--orange);border-color:var(--orange)}
+.daily-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.daily-row .btn{box-shadow:0 10px 24px rgba(255,90,0,.35)}
+.daily-row .tomorrow{color:#c9d5f5;font-weight:700;font-size:14px}
+.week-strip{display:flex;gap:7px;position:relative;z-index:1}
+.week-strip .day{width:38px;text-align:center}
+.week-strip .day i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-style:normal;
+  background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);font-weight:900;font-size:15px;color:#c9d5f5}
+.week-strip .day.done i{background:var(--orange);border-color:var(--orange);color:#fff}
+.week-strip .day.today i{border-color:#fff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.week-strip .day small{display:block;margin-top:4px;font-size:11px;font-weight:800;color:#c9d5f5}
+.daily-light .week-strip .day i{background:var(--card2);border-color:var(--line);color:var(--muted)}
+.daily-light .week-strip .day.done i{background:var(--orange);border-color:var(--orange);color:#fff}
+.daily-light .week-strip .day.today i{border-color:var(--navy);color:var(--navy);box-shadow:0 0 0 3px rgba(19,38,94,.15)}
+.daily-light .week-strip .day small{color:var(--muted)}
+/* drill animation */
+.anim-panel{background:#0d1c47;border-radius:26px;overflow:hidden;margin:14px 0;box-shadow:0 16px 36px rgba(19,38,94,.25)}
+.anim-panel canvas{display:block;width:100%;height:auto;aspect-ratio:720/420}
+.anim-bar{display:flex;align-items:center;gap:9px;padding:11px 14px 13px;background:#0d1c47;color:#fff;flex-wrap:wrap}
+.anim-phase{flex:1;min-width:130px;font-weight:900;font-size:16.5px;line-height:1.3}
+.anim-bar button{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+  font-weight:900;font-size:14.5px;padding:9px 16px;min-height:42px}
+.anim-bar button:active{background:var(--orange)}
+.anim-scrub{width:100%;accent-color:var(--orange);height:28px;margin:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1335,7 +1378,11 @@ var CHALLENGES = [
   { id: "c-def5", name: "חומה", desc: "סיים 8 תרגילי הגנה", xp: 100, metric: "defenseSessions", target: 8 },
   { id: "c-workouts3", name: "תוכנית עבודה", desc: "סיים 5 תוכניות אימון מובנות", xp: 150, metric: "workouts", target: 5 },
   { id: "c-ft25", name: "קו העונשין שלך", desc: "קלע 60 קליעות עונשין", xp: 90, metric: "ftMakes", target: 60 },
-  { id: "c-three30", name: "מעבר לקשת", desc: "קלע 80 שלשות", xp: 130, metric: "threeMakes", target: 80 }
+  { id: "c-three30", name: "מעבר לקשת", desc: "קלע 80 שלשות", xp: 130, metric: "threeMakes", target: 80 },
+  { id: "c-daily3", name: "לא מפספסים יום", desc: "השלם את האתגר היומי 3 ימים ברצף", xp: 120, metric: "dailyBest", target: 3 },
+  { id: "c-daily7", name: "שבוע של אתגרים", desc: "השלם את האתגר היומי 7 ימים ברצף", xp: 300, metric: "dailyBest", target: 7 },
+  { id: "c-daily14", name: "מכונה יומית", desc: "השלם את האתגר היומי 14 ימים ברצף", xp: 600, metric: "dailyBest", target: 14 },
+  { id: "c-daily-total", name: "איש של אתגרים", desc: "השלם 20 אתגרים יומיים בסך הכול", xp: 250, metric: "dailyDone", target: 20 }
 ];
 /* אתגרי קליעה: זורקים, לוחצים קלעתי/החטאתי, האחוזים מחושבים לבד */
 var THREE_ZONES = ["cornerL", "wingL", "top", "wingR", "cornerR"];
@@ -1385,6 +1432,9 @@ var SHOOT_CHALLENGES = [
       { zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] }
 ];
 var SHOOT_GROUPS = ["עונשין", "שלשות", "חצי מרחק", "עוד אתגרים"];
+/* האתגר היומי: אתגר אחד לכל יום, מתחלף בחצות, זהה לכל מי שנכנס באותו יום */
+var DAILY_POOL = ["ft15", "three25", "mid20", "corners10", "mixed30", "ft-streak8",
+  "three10", "arc25", "layup20", "mid10", "three-streak3", "ft30"];
 var DAILY_MISSIONS = [
   { key: "shots150", label: "זרוק 150 זריקות היום", metric: "shotsToday", target: 150, xp: 50 },
   { key: "makes60", label: "קלע 60 סלים היום", metric: "makesToday", target: 60, xp: 50 },
@@ -1794,7 +1844,7 @@ function loadStore(){
     var raw = localStorage.getItem(LS_KEY);
     if(raw){ var s = JSON.parse(raw); if(s && Array.isArray(s.sessions)) return s; }
   }catch(e){}
-  return { answers:null, sessions:[], missionXp:{}, freeDraft:null };
+  return { answers:null, sessions:[], missionXp:{}, dailyXp:{}, freeDraft:null };
 }
 var store = loadStore();
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
@@ -1836,6 +1886,8 @@ function metrics(){
   while(byDay[todayKey(d)]){ streak++; d.setDate(d.getDate()-1); }
   m.dayStreak=streak;
   m.byDay=byDay;
+  var ds=dailyStats();
+  m.dailyStreak=ds.streak; m.dailyBest=ds.best; m.dailyDone=ds.doneCount;
   return m;
 }
 function totalXp(m){
@@ -1844,6 +1896,7 @@ function totalXp(m){
   store.sessions.forEach(function(s){ xp+=s.xpBonus||0; });
   CHALLENGES.forEach(function(c){ if((m[c.metric]||0)>=c.target) xp+=c.xp; });
   Object.keys(store.missionXp||{}).forEach(function(k){ xp+=store.missionXp[k]; });
+  Object.keys(store.dailyXp||{}).forEach(function(k){ xp+=store.dailyXp[k]; });
   return xp;
 }
 function levelOf(xp){ return Math.floor(Math.sqrt(xp/120))+1; }
@@ -1873,6 +1926,106 @@ function checkMission(){
     store.missionXp=store.missionXp||{}; store.missionXp[k]=p.mission.xp; save();
     toast("משימת היום הושלמה! +"+p.mission.xp+" XP");
   }
+}
+
+/* ---------- daily challenge ---------- */
+function dayOrdinal(key){
+  var p=String(key).split("-");
+  return Math.floor(Date.UTC(+p[0],(+p[1])-1,+p[2])/86400000);
+}
+function keyOfOrdinal(ord){
+  var d=new Date(ord*86400000);
+  return d.getUTCFullYear()+"-"+(d.getUTCMonth()+1)+"-"+d.getUTCDate();
+}
+function dailyDefForKey(key){
+  var ord=dayOrdinal(key), len=DAILY_POOL.length;
+  var idx=((ord*7+3)%len+len)%len;
+  return chalDef(DAILY_POOL[idx]);
+}
+function dailyPass(def,makes,attempts){
+  if(!def||!attempts) return false;
+  if(def.streak) return true;
+  return chalPct(makes,attempts)>=def.par;
+}
+function dailyDoneSet(){
+  var set={};
+  store.sessions.forEach(function(s){
+    if(!s.challengeId||s.partial) return;
+    var k=todayKey(new Date(s.date));
+    var def=dailyDefForKey(k);
+    if(def&&s.challengeId===def.id&&dailyPass(def,s.makes,s.attempts)) set[k]=1;
+  });
+  return set;
+}
+function dailyStats(){
+  var set=dailyDoneSet(), today=todayKey(), ord=dayOrdinal(today);
+  var streak=0, start=set[today]?ord:ord-1;
+  while(set[keyOfOrdinal(start-streak)]) streak++;
+  var ords=Object.keys(set).map(dayOrdinal).sort(function(a,b){return a-b;});
+  var best=0, run=0, prev=null;
+  ords.forEach(function(o){
+    run=(prev!==null&&o===prev+1)?run+1:1;
+    if(run>best) best=run;
+    prev=o;
+  });
+  return {streak:streak,best:best,doneCount:ords.length,todayDone:!!set[today],set:set};
+}
+function dailyToday(){
+  var key=todayKey(), def=dailyDefForKey(key), stats=dailyStats();
+  var runs=store.sessions.filter(function(s){
+    return s.challengeId===def.id&&!s.partial&&todayKey(new Date(s.date))===key;
+  });
+  var best=null;
+  runs.forEach(function(r){
+    if(!best) best=r;
+    else if(def.streak){ if(r.attempts<best.attempts) best=r; }
+    else if(chalPct(r.makes,r.attempts)>chalPct(best.makes,best.attempts)) best=r;
+  });
+  var granted=(store.dailyXp||{})[key];
+  var bonus=granted!==undefined?granted:(stats.todayDone?0:50+Math.min(50,(stats.streak+1)*10));
+  return {key:key,def:def,stats:stats,runs:runs,best:best,done:stats.todayDone,
+    bonus:bonus,
+    tomorrow:dailyDefForKey(keyOfOrdinal(dayOrdinal(key)+1))};
+}
+function hebrewDate(d){
+  var days=["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","שבת"];
+  var months=["בינואר","בפברואר","במרץ","באפריל","במאי","ביוני","ביולי","באוגוסט","בספטמבר","באוקטובר","בנובמבר","בדצמבר"];
+  return days[d.getDay()]+", "+d.getDate()+" "+months[d.getMonth()];
+}
+function weekStripHtml(set){
+  var letters=["א","ב","ג","ד","ה","ו","ש"], today=todayKey(), ord=dayOrdinal(today), html="";
+  for(var i=6;i>=0;i--){
+    var k=keyOfOrdinal(ord-i), d=new Date((ord-i)*86400000);
+    html+='<span class="day'+(set[k]?" done":"")+(k===today?" today":"")+'"><i>'+(set[k]?"✓":letters[d.getUTCDay()])+'</i><small>'+(k===today?"היום":letters[d.getUTCDay()])+'</small></span>';
+  }
+  return '<div class="week-strip" aria-label="שבעת הימים האחרונים">'+html+'</div>';
+}
+var FLAME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.5 2.7-.4 4.9-1.7 6.7C9.1 10.5 8 12 8 14a4.2 4.2 0 0 0 8.4 0c0-1.5-.7-2.7-1.5-3.9-.2 1-.7 1.8-1.4 2.4.3-3.2-.2-6.9-1.5-10.3zM12 22a7 7 0 0 1-7-7c0-3 1.7-5.2 3.2-7.2C9.9 5.6 11.4 3.6 11.6.8c2.9 2.2 5.4 5.9 5.4 9.6 1-.6 1.8-1.6 2.2-2.9 1.1 1.8 1.8 3.9 1.8 6.5a7 7 0 0 1-7 7z" fill="#fff" transform="scale(.92) translate(1 0)"/></svg>';
+function dailyCardHtml(){
+  var t=dailyToday(), def=t.def, st=t.stats;
+  var target=def.streak?("היעד: "+def.streak+" ברצף"):("היעד: לפחות "+def.par+"%");
+  var bestText=t.best
+    ? (def.streak?("הכי טוב היום: "+def.streak+" ברצף ב־"+t.best.attempts+" זריקות")
+                 :("הכי טוב היום: "+t.best.makes+"/"+t.best.attempts+" · "+chalPct(t.best.makes,t.best.attempts)+"%"))
+    : "עוד לא ניסית היום";
+  var cta=t.done?"נסה לשפר את התוצאה":(t.runs.length?"נסה שוב — הפעם עוברים את הרף":"התחל את האתגר היומי");
+  return '<section class="daily-card" aria-label="האתגר היומי">'+
+    '<div class="daily-top"><span class="daily-flame">'+FLAME_SVG+'</span>'+
+      '<span><span class="when">'+esc(hebrewDate(new Date()))+' · מתחלף בחצות</span><h3>האתגר היומי</h3></span>'+
+      '<span class="daily-streak"><b>'+st.streak+'</b><span>ימים ברצף</span></span></div>'+
+    '<div class="chal-name">'+esc(def.name)+'</div>'+
+    '<p class="chal-desc">'+esc(def.desc)+' עובר את היעד — והיום נספר לרצף. אפשר לנסות כמה פעמים שרוצים עד חצות.</p>'+
+    '<div class="daily-meta">'+
+      (t.done?'<span class="done">הושלם היום ✓</span>':"")+
+      '<span>'+esc(target)+'</span>'+(t.bonus?'<span>+'+t.bonus+' XP בונוס יומי</span>':"")+
+      '<span>'+esc(bestText)+'</span>'+
+      (st.best>st.streak?'<span>שיא רצף: '+st.best+' ימים</span>':"")+
+      (!t.done&&st.streak>0?'<span>הרצף בסכנה — השלם היום</span>':"")+
+    '</div>'+
+    '<div class="daily-row"><button class="btn" onclick="startChallenge(\''+def.id+'\')">'+cta+'</button>'+
+      weekStripHtml(st.set)+'</div>'+
+    '<div class="daily-row" style="margin-top:12px"><span class="tomorrow">מחר מחכה: '+esc(t.tomorrow.name)+'</span></div>'+
+  '</section>';
 }
 
 /* ---------- navigation ---------- */
@@ -1973,6 +2126,7 @@ function viewHome(){
       '<div class="stat"><b>'+m.totalMakes+'</b><span>קליעות</span></div>'+
       '<div class="stat"><b>'+pct+'%</b><span>אחוזי קליעה</span></div>'+
     '</div>'+
+    dailyCardHtml()+
     '<div class="card mission"><div style="flex:1"><b style="font-size:18px">משימת היום</b>'+
       '<div style="color:var(--muted);font-weight:600;margin:2px 0 10px">'+esc(mp.mission.label)+' · '+mp.value+'/'+mp.mission.target+'</div>'+
       '<div class="bar"><i style="width:'+misPct+'%"></i></div></div>'+
@@ -2090,6 +2244,701 @@ function startPlan(){
   startQueue(plan.map(function(d){return d.id;}).join(","),"plan");
 }
 
+/* ---------- drill animation: articulated player, defender, ball physics ---------- */
+var ANIM_FLOOR=374, ANIM_RIM={x:612,y:150};
+var ANIM_JOINTS=["neck","head","shR","elR","haR","shL","elL","haL","hipR","kneeR","footR","hipL","kneeL","footL"];
+function mkPose(a){
+  var p={hipH:a[0]};
+  ANIM_JOINTS.forEach(function(j,i){ p[j]=a[i+1]; });
+  return p;
+}
+/* joint offsets from the hip, facing right: neck head shR elR haR shL elL haL hipR kneeR footR hipL kneeL footL */
+var POSES={
+  stand:mkPose([114,[4,-58],[9,-79],[7,-53],[23,-29],[31,-5],[-3,-53],[-19,-31],[-25,-7],[5,0],[11,54],[13,114],[-7,0],[-13,54],[-17,114]]),
+  ready:mkPose([92,[10,-50],[17,-71],[11,-46],[29,-28],[36,-6],[1,-46],[-20,-32],[-31,-14],[6,0],[25,42],[31,92],[-8,0],[-25,40],[-35,92]]),
+  dribbleR:mkPose([90,[16,-48],[24,-69],[16,-44],[38,-30],[51,-3],[5,-46],[-18,-38],[-37,-25],[6,0],[28,42],[37,90],[-8,0],[-26,38],[-39,90]]),
+  dribbleRUp:mkPose([94,[15,-50],[23,-71],[15,-46],[35,-42],[47,-25],[5,-47],[-18,-39],[-36,-26],[6,0],[26,44],[34,94],[-8,0],[-25,42],[-36,94]]),
+  dribbleL:mkPose([90,[12,-48],[20,-69],[15,-44],[37,-37],[45,-19],[1,-44],[-31,-32],[-53,-4],[6,0],[27,42],[36,90],[-8,0],[-27,38],[-40,90]]),
+  dribbleLUp:mkPose([94,[13,-50],[21,-71],[15,-46],[36,-39],[44,-22],[1,-46],[-32,-44],[-49,-26],[6,0],[25,44],[33,94],[-8,0],[-26,42],[-37,94]]),
+  crossLow:mkPose([86,[18,-46],[26,-67],[16,-42],[30,-24],[16,2],[4,-44],[-14,-28],[-6,4],[6,0],[30,40],[42,86],[-8,0],[-30,36],[-44,86]]),
+  gather:mkPose([90,[10,-52],[17,-73],[12,-48],[31,-17],[35,-36],[2,-48],[3,-21],[19,-39],[6,0],[24,43],[30,90],[-8,0],[-24,41],[-33,90]]),
+  shotFake:mkPose([102,[9,-55],[16,-76],[11,-50],[30,-24],[34,-42],[1,-50],[4,-26],[20,-44],[6,0],[20,48],[26,102],[-8,0],[-20,46],[-28,102]]),
+  shootSet:mkPose([96,[8,-54],[15,-75],[12,-50],[35,-37],[31,-59],[1,-50],[9,-35],[17,-53],[5,0],[17,47],[23,96],[-7,0],[-15,45],[-25,96]]),
+  release:mkPose([128,[6,-60],[13,-81],[10,-56],[27,-85],[35,-113],[-1,-56],[-23,-45],[-31,-25],[4,0],[15,49],[7,106],[-7,0],[-17,45],[-27,100]]),
+  follow:mkPose([118,[7,-58],[14,-79],[11,-54],[29,-82],[40,-104],[0,-54],[-22,-43],[-30,-23],[5,0],[16,52],[10,112],[-7,0],[-16,48],[-25,106]]),
+  land:mkPose([90,[10,-50],[17,-71],[11,-46],[30,-30],[37,-18],[1,-46],[-20,-33],[-30,-20],[6,0],[26,42],[32,90],[-8,0],[-25,40],[-35,90]]),
+  layupR:mkPose([132,[12,-58],[20,-79],[14,-54],[39,-79],[57,-105],[3,-54],[-25,-41],[-39,-23],[5,0],[35,31],[19,73],[-7,0],[-21,53],[-39,97]]),
+  layupL:mkPose([132,[11,-58],[19,-79],[13,-54],[37,-39],[45,-20],[4,-54],[31,-77],[53,-103],[-6,0],[-20,52],[-37,96],[6,0],[31,29],[13,71]]),
+  floater:mkPose([124,[11,-57],[18,-78],[13,-53],[31,-67],[45,-93],[2,-53],[-23,-41],[-36,-24],[5,0],[27,45],[35,93],[-7,0],[-25,49],[-41,91]]),
+  euroR:mkPose([92,[21,-48],[29,-69],[17,-44],[8,-27],[17,-37],[6,-46],[-9,-31],[-7,-29],[7,0],[39,44],[53,92],[-8,0],[-24,41],[-31,92]]),
+  euroL:mkPose([92,[-1,-48],[6,-69],[9,-44],[27,-29],[25,-35],[-4,-46],[-24,-32],[-19,-30],[7,0],[24,42],[30,92],[-8,0],[-41,43],[-57,92]]),
+  jab:mkPose([92,[15,-48],[23,-69],[13,-44],[27,-31],[21,-35],[3,-46],[-17,-33],[-25,-23],[6,0],[39,43],[59,92],[-8,0],[-24,41],[-34,92]]),
+  protect:mkPose([92,[13,-49],[21,-70],[12,-45],[28,-30],[24,-34],[2,-46],[-16,-32],[-23,-24],[6,0],[27,42],[36,92],[-8,0],[-26,40],[-37,92]]),
+  spin:mkPose([90,[12,-49],[19,-70],[12,-45],[29,-29],[19,-36],[2,-46],[-13,-31],[-3,-33],[6,0],[22,42],[18,90],[-8,0],[-20,40],[-30,90]]),
+  defense:mkPose([88,[8,-48],[15,-69],[11,-44],[35,-51],[53,-45],[-2,-44],[-31,-49],[-49,-41],[6,0],[31,41],[45,88],[-8,0],[-31,39],[-45,88]]),
+  defenseUp:mkPose([118,[7,-56],[14,-77],[10,-52],[29,-79],[37,-107],[-2,-52],[-27,-43],[-41,-27],[5,0],[24,50],[30,108],[-7,0],[-22,47],[-33,102]]),
+  defenseBeaten:mkPose([94,[2,-50],[8,-71],[6,-46],[24,-34],[33,-16],[-5,-46],[-24,-36],[-34,-20],[5,0],[20,45],[24,94],[-7,0],[-20,43],[-29,94]]),
+  runA:mkPose([108,[16,-54],[24,-75],[13,-50],[-9,-35],[-25,-19],[5,-50],[23,-49],[35,-31],[6,0],[39,37],[31,85],[-7,0],[-35,45],[-59,79]]),
+  runB:mkPose([108,[16,-54],[24,-75],[13,-50],[31,-51],[43,-33],[5,-50],[-13,-37],[-29,-21],[6,0],[-33,46],[-57,80],[-7,0],[37,38],[29,86]]),
+  jumpCrouch:mkPose([78,[15,-44],[23,-65],[13,-40],[-16,-27],[-35,-7],[3,-41],[-21,-29],[-39,-9],[6,0],[31,37],[31,78],[-8,0],[-29,35],[-33,78]]),
+  jumpUp:mkPose([150,[8,-60],[15,-81],[11,-56],[29,-84],[31,-110],[0,-56],[-25,-82],[-27,-106],[5,0],[17,55],[11,112],[-7,0],[-19,51],[-23,106]]),
+  pushupUp:mkPose([34,[62,-30],[85,-37],[56,-26],[59,-1],[63,34],[47,-28],[45,1],[49,34],[2,-2],[-44,11],[-89,34],[-5,2],[-49,15],[-94,34]]),
+  pushupDown:mkPose([26,[58,-24],[81,-31],[52,-20],[33,7],[63,26],[43,-22],[25,9],[49,26],[2,-2],[-44,9],[-89,26],[-5,2],[-49,13],[-94,26]]),
+  holdUp:mkPose([96,[10,-53],[17,-74],[12,-49],[37,-46],[53,-45],[2,-49],[29,-41],[45,-39],[6,0],[33,45],[41,96],[-8,0],[-31,46],[-59,96]]),
+  holdDown:mkPose([72,[14,-50],[21,-71],[13,-46],[39,-43],[55,-42],[3,-46],[31,-38],[47,-36],[6,0],[41,35],[43,72],[-8,0],[-33,42],[-61,72]]),
+  balance:mkPose([112,[6,-56],[13,-77],[10,-52],[35,-54],[51,-53],[-3,-52],[-29,-51],[-47,-49],[5,0],[11,56],[9,112],[-7,0],[-37,31],[-63,19]]),
+  balanceReach:mkPose([104,[30,-38],[45,-52],[27,-34],[55,-25],[73,-17],[17,-37],[43,-19],[59,-9],[5,0],[13,52],[10,104],[-7,0],[-41,16],[-71,-6]]),
+  quickA:mkPose([90,[12,-49],[19,-70],[13,-45],[33,-35],[41,-17],[3,-45],[-19,-36],[-29,-19],[6,0],[19,43],[17,90],[-8,0],[-19,41],[-19,90]]),
+  quickB:mkPose([94,[12,-51],[19,-72],[13,-47],[29,-33],[35,-13],[3,-47],[-23,-34],[-33,-15],[6,0],[29,45],[37,94],[-8,0],[-29,43],[-39,94]]),
+  twoBall:mkPose([90,[13,-48],[21,-69],[15,-44],[39,-31],[52,-4],[2,-44],[-33,-32],[-54,-4],[6,0],[28,42],[37,90],[-8,0],[-27,39],[-40,90]]),
+  twoBallUp:mkPose([94,[13,-50],[21,-71],[15,-46],[37,-43],[49,-26],[2,-46],[-34,-45],[-51,-27],[6,0],[26,44],[34,94],[-8,0],[-25,42],[-37,94]]),
+  firstStep:mkPose([88,[27,-45],[36,-66],[21,-41],[43,-31],[53,-13],[9,-43],[-15,-35],[-33,-23],[7,0],[41,41],[55,88],[-8,0],[-37,39],[-63,86]]),
+  closeout:mkPose([92,[13,-50],[20,-71],[12,-46],[31,-74],[39,-100],[2,-46],[-24,-38],[-37,-24],[6,0],[27,43],[34,92],[-8,0],[-26,41],[-36,92]])
+};
+function AF(t,x,pose,ball,o){
+  o=o||{};
+  return {t:t,x:x,pose:pose,ball:ball||null,ballAbs:!!o.abs,ball2:o.ball2||null,
+    ballAlpha:o.ballAlpha===undefined?1:o.ballAlpha,
+    def:o.def||null,defFlip:o.defFlip===undefined?-1:o.defFlip,alpha:o.alpha===undefined?1:o.alpha,
+    flip:o.flip===undefined?1:o.flip,ease:o.ease||"io",behind:!!o.behind};
+}
+function flightFrames(t,x,def){
+  var rx=x+40;
+  return [
+    AF(t,x,"release",[rx,138],{abs:true,def:def,ease:"lin"}),
+    AF(t+0.3,x+6,"follow",[(rx+ANIM_RIM.x)/2,58],{abs:true,def:def,ease:"lin"}),
+    AF(t+0.56,x+10,"follow",[ANIM_RIM.x,142],{abs:true,def:def,ease:"lin"}),
+    AF(t+0.74,x+12,"land",[ANIM_RIM.x,196],{abs:true,def:def,ease:"in"}),
+    AF(t+1.0,x+14,"land",[648,356],{abs:true,def:def,ease:"out"}),
+    AF(t+1.3,x+14,"stand",[684,356],{abs:true,def:def,ballAlpha:0})
+  ];
+}
+function layupFrames(t,x,side,def){
+  var pose=side==="L"?"layupL":"layupR";
+  return [
+    AF(t,x,"gather",[38,-32],{def:def,ease:"out"}),
+    AF(t+0.28,x+62,pose,[58,-104],{def:def,ease:"out"}),
+    AF(t+0.48,x+88,pose,[630,104],{abs:true,def:def,ease:"lin"}),
+    AF(t+0.68,x+96,"land",[ANIM_RIM.x,148],{abs:true,def:def,ease:"lin"}),
+    AF(t+0.86,x+98,"land",[ANIM_RIM.x,198],{abs:true,def:def,ease:"in"}),
+    AF(t+1.12,x+98,"stand",[650,356],{abs:true,def:def,ballAlpha:0})
+  ];
+}
+function animTimeline(pattern){
+  var F=[],phases=[],dur=3.4,extras={};
+  function add(frames){ frames.forEach(function(f){F.push(f);}); }
+  switch(pattern){
+    case "shot":
+      dur=3.6; phases=[[0,"תופסים בתנועה, רגליים מוכנות"],[0.9,"עולים מיד, בלי כדרור"],[1.5,"שחרור גבוה ומעקב עם היד"],[2.4,"הכדור בפנים"]];
+      add([AF(0,352,"ready",[150,214],{abs:true,ballAlpha:0,def:[528,"defense",1],ease:"out"}),
+        AF(0.45,358,"gather",[376,238],{abs:true,def:[492,"defense",1]}),
+        AF(0.85,360,"shootSet",[34,-56],{def:[458,"defense",1],ease:"out"}),
+        AF(1.15,362,"release",[40,-112],{def:[448,"defenseUp",1]})]);
+      add(flightFrames(1.15,362,[448,"defenseUp",1]).slice(1));
+      F.push(AF(3.6,352,"ready",[150,214],{abs:true,ballAlpha:0,def:[528,"defense",1]}));
+      break;
+    case "pullup":
+      dur=3.8; phases=[[0,"תוקפים בימין, מבט למעלה"],[1.1,"עצירה חדה בשתי רגליים"],[1.7,"עלייה מיד מעל השומר"],[2.6,"מעקב עם היד עד הנחיתה"]];
+      add([AF(0,205,"dribbleR",[58,74],{def:[452,"defense",1],ease:"in"}),
+        AF(0.22,232,"dribbleRUp",[54,8],{def:[452,"defense",1],ease:"out"}),
+        AF(0.44,262,"dribbleR",[58,74],{def:[450,"defense",1],ease:"in"}),
+        AF(0.66,292,"dribbleRUp",[54,8],{def:[448,"defense",1],ease:"out"}),
+        AF(0.9,322,"dribbleR",[58,74],{def:[446,"defense",1]}),
+        AF(1.2,348,"gather",[36,-34],{def:[444,"defense",1],ease:"out"}),
+        AF(1.5,356,"shootSet",[34,-56],{def:[442,"defense",1],ease:"out"})]);
+      add(flightFrames(1.75,360,[440,"defenseUp",1]));
+      F.push(AF(3.8,205,"dribbleR",[58,74],{def:[452,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "stepback":
+    case "hesitation-stepback":
+      dur=3.9; phases=[[0,"מוכרים חדירה חזקה"],[1.2,"דוחפים אחורה מעבר לקשת"],[1.8,"השומר עדיין רץ קדימה"],[2.7,"שלשה נקייה"]];
+      add([AF(0,272,"dribbleR",[58,74],{def:[470,"defense",1],ease:"in"}),
+        AF(0.24,306,"dribbleRUp",[54,8],{def:[468,"defense",1],ease:"out"}),
+        AF(0.48,342,"dribbleR",[58,74],{def:[464,"defense",1],ease:"in"}),
+        AF(0.74,378,"dribbleRUp",[54,8],{def:[460,"defense",1]}),
+        AF(1.05,402,"gather",[36,-34],{def:[456,"defense",1],ease:"out"}),
+        AF(1.45,338,"release",[40,-112],{def:[452,"defenseBeaten",1]})]);
+      add(flightFrames(1.45,338,[452,"defenseBeaten",1]).slice(1));
+      F.push(AF(3.9,272,"dribbleR",[58,74],{def:[470,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "hesitation-go":
+    case "hesitation-cross":
+      dur=4.1;
+      var cross=pattern==="hesitation-cross";
+      phases=[[0,"מאטים ומוכרים קליעה עם הכתף"],[1.0,"השומר עולה — זה הרגע"],[1.5,cross?"קרוס חד לצד השני":"מתפוצצים לאותו צד, בלי עצירה"],[2.5,"סיום גבוה מהקרש"]];
+      add([AF(0,228,"dribbleR",[58,74],{def:[438,"defense",1],ease:"in"}),
+        AF(0.3,252,"dribbleRUp",[54,10],{def:[438,"defense",1],ease:"out"}),
+        AF(0.62,272,"gather",[36,-36],{def:[436,"defense",1]}),
+        AF(0.95,278,"shotFake",[36,-44],{def:[434,"defenseUp",1]}),
+        AF(1.3,282,"shotFake",[36,-44],{def:[434,"defenseUp",1],ease:"out"})]);
+      if(cross){
+        add([AF(1.55,306,"crossLow",[2,70],{def:[436,"defenseBeaten",1],ease:"out"}),
+          AF(1.85,356,"dribbleL",[-56,74],{def:[438,"defenseBeaten",1],ease:"in"}),
+          AF(2.08,408,"dribbleLUp",[-52,8],{def:[440,"defenseBeaten",1]})]);
+        add(layupFrames(2.3,438,"L",[520,"defenseUp",1]));
+      } else {
+        add([AF(1.55,330,"firstStep",[58,60],{def:[436,"defenseBeaten",1],ease:"out"}),
+          AF(1.85,392,"dribbleR",[58,74],{def:[440,"defenseBeaten",1],ease:"in"}),
+          AF(2.08,438,"dribbleRUp",[54,8],{def:[444,"defenseBeaten",1]})]);
+        add(layupFrames(2.3,462,"R",[540,"defenseUp",1]));
+      }
+      F.push(AF(4.1,228,"dribbleR",[58,74],{def:[438,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "cross":
+    case "cross-pullup":
+    case "between":
+    case "behind":
+    case "in-out":
+      dur=4.0;
+      var moveName={cross:"קרוס נמוך ומהיר מתחת לברכיים","cross-pullup":"קרוס חד ועצירה לקליעה",between:"בין הרגליים, הכדור מוגן",behind:"מאחורי הגב, קרוב לגוף","in-out":"אין־אאוט: מוכרים קרוס וחוזרים"}[pattern];
+      phases=[[0,"תוקפים את השומר במהירות"],[0.9,moveName],[1.6,"יוצאים מתפוצצים, בלי לעצור"],[2.6,pattern==="cross-pullup"?"עלייה מעל השומר":"סיום בצבע"]];
+      add([AF(0,222,"dribbleR",[58,74],{def:[442,"defense",1],ease:"in"}),
+        AF(0.24,256,"dribbleRUp",[54,8],{def:[442,"defense",1],ease:"out"}),
+        AF(0.5,290,"dribbleR",[58,74],{def:[440,"defense",1]})]);
+      if(pattern==="behind"){
+        add([AF(0.85,322,"protect",[-58,26],{def:[440,"defense",1],behind:true,ease:"out"}),
+          AF(1.15,352,"dribbleL",[-56,74],{def:[442,"defenseBeaten",1],ease:"in"})]);
+      } else if(pattern==="in-out"){
+        add([AF(0.85,320,"crossLow",[8,66],{def:[438,"defense",1],ease:"out"}),
+          AF(1.12,344,"dribbleR",[58,74],{def:[442,"defenseBeaten",1],ease:"in"}),
+          AF(1.36,398,"dribbleRUp",[54,8],{def:[446,"defenseBeaten",1]})]);
+        add(layupFrames(1.6,432,"R",[535,"defenseUp",1]));
+      } else {
+        add([AF(0.85,320,"crossLow",[pattern==="between"?0:4,70],{def:[438,"defense",1],ease:"out"}),
+          AF(1.15,362,"dribbleL",[-56,74],{def:[442,"defenseBeaten",1],ease:"in"}),
+          AF(1.4,408,"dribbleLUp",[-52,8],{def:[446,"defenseBeaten",1]})]);
+        if(pattern==="cross-pullup"){
+          add([AF(1.7,436,"gather",[36,-34],{def:[448,"defenseBeaten",1],ease:"out"}),
+            AF(1.95,444,"shootSet",[34,-56],{def:[450,"defenseUp",1],ease:"out"})]);
+          add(flightFrames(2.2,448,[450,"defenseUp",1]));
+        } else add(layupFrames(1.65,438,"L",[528,"defenseUp",1]));
+      }
+      if(pattern==="behind") add(layupFrames(1.45,408,"L",[528,"defenseUp",1]));
+      F.push(AF(4.0,222,"dribbleR",[58,74],{def:[442,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "jab":
+    case "first-step":
+      dur=3.9; phases=[[0,"עמדת איום משולש, כדור מוגן"],[0.8,"ג'אב חזק — השומר נסוג"],[1.4,"צעד ראשון מתפוצץ"],[2.4,"סיום מהיר בצבע"]];
+      add([AF(0,268,"protect",[-24,-24],{def:[446,"defense",1]}),
+        AF(0.55,274,"jab",[-24,-24],{def:[452,"defense",1],ease:"out"}),
+        AF(1.05,272,"protect",[-24,-24],{def:[458,"defense",1],ease:"out"}),
+        AF(1.4,330,"firstStep",[58,58],{def:[460,"defenseBeaten",1],ease:"out"}),
+        AF(1.72,398,"dribbleR",[58,74],{def:[464,"defenseBeaten",1],ease:"in"}),
+        AF(1.96,442,"dribbleRUp",[54,8],{def:[468,"defenseBeaten",1]})]);
+      add(layupFrames(2.18,466,"R",[545,"defenseUp",1]));
+      F.push(AF(3.9,268,"protect",[-24,-24],{def:[446,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "spin":
+      dur=4.0; phases=[[0,"חודרים חזק לאמצע"],[1.0,"סיבוב צמוד, כדור מוגן בשתי ידיים"],[1.8,"יוצאים מהסיבוב מאוזנים"],[2.6,"סיום מהצד השני"]];
+      add([AF(0,232,"dribbleR",[58,74],{def:[448,"defense",1],ease:"in"}),
+        AF(0.26,272,"dribbleRUp",[54,8],{def:[448,"defense",1],ease:"out"}),
+        AF(0.54,314,"dribbleR",[58,74],{def:[446,"defense",1]}),
+        AF(0.9,352,"spin",[16,-34],{def:[444,"defense",1],flip:1,ease:"lin"}),
+        AF(1.18,378,"spin",[16,-34],{def:[446,"defense",1],flip:0,ease:"lin"}),
+        AF(1.46,402,"spin",[16,-34],{def:[448,"defenseBeaten",1],flip:-1,ease:"lin"}),
+        AF(1.74,428,"spin",[16,-34],{def:[450,"defenseBeaten",1],flip:0,ease:"out"}),
+        AF(2.0,452,"dribbleR",[58,74],{def:[452,"defenseBeaten",1],flip:1,ease:"in"})]);
+      add(layupFrames(2.25,470,"R",[548,"defenseUp",1]));
+      F.push(AF(4.0,232,"dribbleR",[58,74],{def:[448,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "layup":
+      dur=3.6; phases=[[0,"חדירה במהירות מלאה"],[1.0,"שני צעדים חזקים"],[1.6,"סיום גבוה מהקרש"],[2.4,"נחיתה מאוזנת"]];
+      add([AF(0,218,"dribbleR",[58,74],{def:[540,"defense",1],ease:"in"}),
+        AF(0.24,268,"dribbleRUp",[54,8],{def:[540,"defense",1],ease:"out"}),
+        AF(0.5,320,"dribbleR",[58,74],{def:[538,"defense",1],ease:"in"}),
+        AF(0.76,374,"dribbleRUp",[54,8],{def:[536,"defense",1]}),
+        AF(1.02,424,"dribbleR",[58,74],{def:[534,"defense",1]})]);
+      add(layupFrames(1.3,452,"R",[545,"defenseUp",1]));
+      F.push(AF(3.6,218,"dribbleR",[58,74],{def:[540,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "floater":
+      dur=3.8; phases=[[0,"חודרים לצבע"],[1.0,"הגבוה נשאר למטה"],[1.5,"פלואטר גבוה ורך מעל הידיים"],[2.4,"קשת גבוהה, נחיתה רכה בסל"]];
+      add([AF(0,228,"dribbleR",[58,74],{def:[528,"defense",1],ease:"in"}),
+        AF(0.26,282,"dribbleRUp",[54,8],{def:[528,"defense",1],ease:"out"}),
+        AF(0.54,336,"dribbleR",[58,74],{def:[526,"defense",1],ease:"in"}),
+        AF(0.82,388,"dribbleRUp",[54,8],{def:[524,"defense",1]}),
+        AF(1.1,428,"gather",[36,-34],{def:[522,"defense",1],ease:"out"}),
+        AF(1.42,462,"floater",[48,-92],{def:[520,"defenseUp",1],ease:"lin"}),
+        AF(1.78,478,"floater",[556,52],{abs:true,def:[520,"defenseUp",1],ease:"lin"}),
+        AF(2.14,488,"land",[ANIM_RIM.x,140],{abs:true,def:[520,"defenseUp",1],ease:"lin"}),
+        AF(2.34,490,"land",[ANIM_RIM.x,196],{abs:true,def:[520,"defenseBeaten",1],ease:"in"}),
+        AF(2.66,490,"stand",[648,356],{abs:true,def:[520,"defenseBeaten",1],ballAlpha:0})]);
+      F.push(AF(3.8,228,"dribbleR",[58,74],{def:[528,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "euro":
+      dur=4.0; phases=[[0,"חודרים לאמצע במהירות"],[1.1,"צעד ראשון חזק לצד אחד"],[1.7,"צעד שני גדול לצד השני"],[2.4,"סיום ביד הרחוקה"]];
+      add([AF(0,222,"dribbleR",[58,74],{def:[500,"defense",1],ease:"in"}),
+        AF(0.26,276,"dribbleRUp",[54,8],{def:[500,"defense",1],ease:"out"}),
+        AF(0.54,330,"dribbleR",[58,74],{def:[498,"defense",1],ease:"in"}),
+        AF(0.84,386,"dribbleRUp",[54,8],{def:[496,"defense",1]}),
+        AF(1.14,428,"euroR",[-6,-30],{def:[494,"defense",1],ease:"out"}),
+        AF(1.58,478,"euroL",[24,-34],{def:[500,"defenseBeaten",1],ease:"out"})]);
+      add(layupFrames(1.95,500,"L",[552,"defenseUp",1]));
+      F.push(AF(4.0,222,"dribbleR",[58,74],{def:[500,"defense",1],alpha:0}));
+      F[0].alpha=0; F[1].alpha=1;
+      break;
+    case "pound":
+      dur=3.2; phases=[[0,"כדרור כוח בימין, נמוך וצמוד"],[1.1,"מבט למעלה, יד שנייה מגנה"],[2.1,"הקצב לא יורד גם כשהיד שורפת"]];
+      for(var i=0;i<8;i++){
+        var down=i%2===0;
+        F.push(AF(i*0.4,318,down?"dribbleR":"dribbleRUp",down?[58,74]:[54,6],
+          {def:[452,"defense",1],ease:down?"in":"out"}));
+      }
+      F.push(AF(3.2,318,"dribbleR",[58,74],{def:[452,"defense",1]}));
+      break;
+    case "cross-stationary":
+    case "two-ball":
+      dur=3.2; phases=[[0,"שני כדורים, מבט קדימה"],[1.1,"קצב הפוך: אחד למעלה, אחד למטה"],[2.1,"היד החלשה לא יכולה להסתתר"]];
+      for(var j=0;j<8;j++){
+        var d2=j%2===0;
+        F.push(AF(j*0.4,330,d2?"twoBall":"twoBallUp",d2?[58,74]:[55,6],
+          {ball2:d2?[-60,6]:[-58,74],ease:d2?"in":"out"}));
+      }
+      F.push(AF(3.2,330,"twoBall",[58,74],{ball2:[-60,6]}));
+      break;
+    case "weave":
+      dur=4.2; extras.cones=[238,352,466];
+      phases=[[0,"תוקפים כל קונוס כמו שומר"],[1.2,"הטעיית כתף ויציאה"],[2.4,"מחליפים מהלך בכל קונוס"],[3.4,"מהירות מלאה עד הסוף"]];
+      add([AF(0,128,"dribbleR",[58,74],{alpha:0,ease:"in"}),
+        AF(0.3,176,"dribbleRUp",[54,8],{ease:"out"}),
+        AF(0.62,222,"crossLow",[2,70],{ease:"out"}),
+        AF(0.95,282,"dribbleL",[-56,74],{ease:"in"}),
+        AF(1.25,330,"dribbleLUp",[-52,8],{ease:"out"}),
+        AF(1.58,378,"crossLow",[2,70],{ease:"out"}),
+        AF(1.92,436,"dribbleR",[58,74],{ease:"in"}),
+        AF(2.24,486,"dribbleRUp",[54,8],{ease:"out"}),
+        AF(2.58,534,"crossLow",[2,70],{ease:"out"}),
+        AF(2.95,588,"dribbleL",[-56,74],{alpha:1,ease:"in"}),
+        AF(3.4,636,"dribbleLUp",[-52,8],{alpha:0})]);
+      F.push(AF(4.2,128,"dribbleR",[58,74],{alpha:0}));
+      break;
+    case "slide":
+      dur=4.0; extras.oppBall=true;
+      phases=[[0,"עמידה נמוכה, ידיים פעילות"],[1.0,"החלקה בלי להצליב רגליים"],[2.0,"משנים כיוון עם התוקף"],[3.0,"נשארים מול הכדור"]];
+      add([AF(0,262,"defense",null,{def:[448,"dribbleL",1]}),
+        AF(0.7,338,"defense",null,{def:[524,"dribbleL",1]}),
+        AF(1.4,414,"defense",null,{def:[600,"dribbleL",1]}),
+        AF(2.1,338,"defense",null,{def:[524,"dribbleL",1]}),
+        AF(2.8,262,"defense",null,{def:[448,"dribbleL",1]}),
+        AF(3.5,338,"defense",null,{def:[524,"dribbleL",1]})]);
+      F.push(AF(4.0,262,"defense",null,{def:[448,"dribbleL",1]}));
+      break;
+    case "closeout":
+      dur=4.0; phases=[[0,"ספרינט מהצבע לקלע"],[1.0,"מאטים בצעדים קטנים"],[1.7,"יד למעלה, מאוזנים"],[2.5,"מוכנים גם לחדירה"]];
+      add([AF(0,548,"runA",null,{flip:-1,defFlip:1,def:[238,"gather",1],alpha:0,ease:"lin"}),
+        AF(0.32,478,"runB",null,{flip:-1,defFlip:1,def:[238,"gather",1],ease:"lin"}),
+        AF(0.64,408,"runA",null,{flip:-1,defFlip:1,def:[238,"shotFake",1],ease:"out"}),
+        AF(1.0,348,"quickB",null,{flip:-1,defFlip:1,def:[238,"shotFake",1]}),
+        AF(1.35,322,"closeout",null,{flip:-1,defFlip:1,def:[238,"gather",1]}),
+        AF(1.8,316,"closeout",null,{flip:-1,defFlip:1,def:[238,"shootSet",1]}),
+        AF(2.5,314,"defense",null,{flip:-1,defFlip:1,def:[238,"protect",1]}),
+        AF(3.3,314,"defense",null,{flip:-1,defFlip:1,def:[238,"protect",1],alpha:1})]);
+      F.push(AF(4.0,548,"runA",null,{flip:-1,defFlip:1,def:[238,"gather",1],alpha:0}));
+      break;
+    case "quick-feet":
+      dur=3.2; extras.ladder=true;
+      phases=[[0,"רגליים מהירות, גוף נמוך"],[1.1,"נוגעים בכל משבצת"],[2.1,"קצב עולה, ידיים עובדות"]];
+      for(var q=0;q<12;q++) F.push(AF(q*0.26,350,q%2?"quickB":"quickA",null,{ease:"io"}));
+      F.push(AF(3.2,350,"quickA",null));
+      break;
+    case "jump":
+      dur=3.4; extras.jumpMark=true;
+      phases=[[0,"יורדים נמוך, ידיים אחורה"],[0.8,"מתפוצצים למעלה"],[1.5,"נחיתה רכה ושקטה"],[2.3,"מיד שוב — קפיצה שנייה"]];
+      add([AF(0,350,"ready",null),AF(0.55,350,"jumpCrouch",null,{ease:"out"}),
+        AF(1.0,350,"jumpUp",null,{ease:"out"}),AF(1.45,350,"jumpCrouch",null,{ease:"in"}),
+        AF(1.85,350,"ready",null),AF(2.3,350,"jumpCrouch",null,{ease:"out"}),
+        AF(2.75,350,"jumpUp",null,{ease:"out"}),AF(3.15,350,"jumpCrouch",null,{ease:"in"})]);
+      F.push(AF(3.4,350,"ready",null));
+      break;
+    case "run":
+      dur=3.4; phases=[[0,"צעד ראשון מתפוצץ"],[1.0,"ברכיים גבוהות, ידיים עובדות"],[2.0,"מהירות מלאה עד הסוף"]];
+      for(var r=0;r<9;r++){
+        F.push(AF(r*0.36,80+r*66,r%2?"runB":"runA",null,
+          {alpha:r===0||r===8?0:1,ease:"lin"}));
+      }
+      F.push(AF(3.4,80,"runA",null,{alpha:0}));
+      break;
+    case "pushup":
+      dur=3.6; phases=[[0,"גוף ישר כמו קרש"],[0.9,"יורדים בשליטה"],[1.8,"דוחפים חזק למעלה"],[2.7,"בלי לתת למותניים ליפול"]];
+      add([AF(0,360,"pushupUp",null),AF(0.9,360,"pushupDown",null),
+        AF(1.8,360,"pushupUp",null,{ease:"out"}),AF(2.7,360,"pushupDown",null)]);
+      F.push(AF(3.6,360,"pushupUp",null));
+      break;
+    case "hold":
+      dur=4.0; phases=[[0,"צעד גדול קדימה"],[1.0,"יורדים לאט, ברך מעל האצבעות"],[2.2,"עולים בכוח מהרגל הקדמית"],[3.2,"שליטה מלאה בכל חזרה"]];
+      add([AF(0,350,"holdUp",null),AF(1.2,350,"holdDown",null),
+        AF(2.0,350,"holdDown",null),AF(3.2,350,"holdUp",null,{ease:"out"})]);
+      F.push(AF(4.0,350,"holdUp",null));
+      break;
+    case "balance":
+      dur=4.0; phases=[[0,"עומדים על רגל אחת, יציבים"],[1.2,"מתכופפים מהמותן, רגל אחורה"],[2.4,"חוזרים לאט בלי ליפול"],[3.3,"קרסול חזק הוא בסיס להכול"]];
+      add([AF(0,350,"balance",null),AF(1.5,350,"balanceReach",null),
+        AF(2.3,350,"balanceReach",null),AF(3.6,350,"balance",null)]);
+      F.push(AF(4.0,350,"balance",null));
+      break;
+    default:
+      return animTimeline("shot");
+  }
+  F.sort(function(a,b){return a.t-b.t;});
+  return {dur:dur,frames:F,phases:phases,extras:extras};
+}
+function animLerp(a,b,u){ return a+(b-a)*u; }
+function animEase(name,u){
+  if(name==="lin") return u;
+  if(name==="in") return u*u;
+  if(name==="out") return 1-(1-u)*(1-u);
+  return u*u*(3-2*u);
+}
+function poseLerp(nameA,nameB,u){
+  var a=POSES[nameA],b=POSES[nameB],p={hipH:animLerp(a.hipH,b.hipH,u)};
+  ANIM_JOINTS.forEach(function(j){
+    p[j]=[animLerp(a[j][0],b[j][0],u),animLerp(a[j][1],b[j][1],u)];
+  });
+  return p;
+}
+function frameBallAbs(f,which){
+  var ball=which===2?f.ball2:f.ball;
+  if(!ball) return null;
+  if(which!==2&&f.ballAbs) return ball;
+  return [f.x+ball[0]*f.flip,ANIM_FLOOR-POSES[f.pose].hipH+ball[1]];
+}
+function animSample(tl,t){
+  var F=tl.frames,i=0;
+  while(i<F.length-2&&t>=F[i+1].t) i++;
+  var a=F[i],b=F[i+1]||a;
+  var span=Math.max(0.0001,b.t-a.t),u=Math.min(1,Math.max(0,(t-a.t)/span));
+  var e=animEase(a.ease,u);
+  var ba=frameBallAbs(a,1),bb=frameBallAbs(b,1),ball=null,ballAlpha=0;
+  if(ba&&bb){ ball=[animLerp(ba[0],bb[0],e),animLerp(ba[1],bb[1],e)];
+    ballAlpha=animLerp(a.ballAlpha,b.ballAlpha,e); }
+  else if(bb){ ball=bb; ballAlpha=b.ballAlpha*e; }
+  else if(ba){ ball=ba; ballAlpha=a.ballAlpha*(1-e); }
+  var b2a=frameBallAbs(a,2),b2b=frameBallAbs(b,2),ball2=null;
+  if(b2a&&b2b) ball2=[animLerp(b2a[0],b2b[0],e),animLerp(b2a[1],b2b[1],e)];
+  var def=null;
+  if(a.def&&b.def) def={x:animLerp(a.def[0],b.def[0],e),pose:poseLerp(a.def[1],b.def[1],e),
+    alpha:animLerp(a.def[2],b.def[2],e),flip:animLerp(a.defFlip,b.defFlip,e)};
+  else if(a.def||b.def){ var d=a.def||b.def;
+    def={x:d[0],pose:poseLerp(d[1],d[1],0),alpha:d[2]*(a.def?1-e:e),flip:a.def?a.defFlip:b.defFlip}; }
+  return {x:animLerp(a.x,b.x,e),pose:poseLerp(a.pose,b.pose,e),
+    flip:animLerp(a.flip,b.flip,e),alpha:animLerp(a.alpha,b.alpha,e),
+    ball:ball,ballAlpha:ballAlpha,ball2:ball2,def:def,behind:a.behind,
+    vx:(b.x-a.x)/span};
+}
+var KIT_PLAYER={skin:"#c98a5e",skinDark:"#a96f47",jersey:"#1d3a8f",jerseyDark:"#13265e",
+  shorts:"#13265e",trim:"#ff5a00",hair:"#1c1410",shoe:"#ffffff",band:true};
+var KIT_DEF={skin:"#8a5a3b",skinDark:"#6f4529",jersey:"#5b6b8c",jerseyDark:"#42506e",
+  shorts:"#33415e",trim:"#dbe4f5",hair:"#0e0c0a",shoe:"#dbe4f5",band:false};
+function drawLimb(ctx,p1,p2,p3,w1,w2,color){
+  ctx.strokeStyle=color;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.lineWidth=w1;ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+  ctx.lineWidth=w2;ctx.beginPath();ctx.moveTo(p2[0],p2[1]);ctx.lineTo(p3[0],p3[1]);ctx.stroke();
+}
+function drawAthlete(ctx,x,pose,flip,alpha,kit){
+  if(alpha<=0.01) return;
+  var hipY=ANIM_FLOOR-pose.hipH;
+  function J(j){ return [x+pose[j][0]*flip,hipY+pose[j][1]]; }
+  ctx.save();ctx.globalAlpha*=alpha;
+  /* shadow */
+  var air=Math.max(0,pose.hipH-114);
+  ctx.fillStyle="rgba(10,18,44,"+Math.max(0.12,0.34-air*0.003)+")";
+  ctx.beginPath();ctx.ellipse(x,ANIM_FLOOR+7,Math.max(30,58-air*0.35),9,0,0,Math.PI*2);ctx.fill();
+  /* far limbs */
+  drawLimb(ctx,J("shL"),J("elL"),J("haL"),12,10,kit.skinDark);
+  drawLimb(ctx,J("hipL"),J("kneeL"),J("footL"),16,12,kit.skinDark);
+  /* near leg */
+  drawLimb(ctx,J("hipR"),J("kneeR"),J("footR"),17,13,kit.skin);
+  /* shorts over the thighs */
+  var hipR=J("hipR"),hipL=J("hipL"),kneeR=J("kneeR"),kneeL=J("kneeL");
+  var midR=[animLerp(hipR[0],kneeR[0],0.52)+3*flip,animLerp(hipR[1],kneeR[1],0.52)];
+  var midL=[animLerp(hipL[0],kneeL[0],0.52)-3*flip,animLerp(hipL[1],kneeL[1],0.52)];
+  ctx.fillStyle=kit.shorts;ctx.beginPath();
+  ctx.moveTo(hipL[0]-11*flip,hipY-13);ctx.lineTo(hipR[0]+13*flip,hipY-13);
+  ctx.lineTo(midR[0],midR[1]);ctx.lineTo((midR[0]+midL[0])/2,(midR[1]+midL[1])/2-7);
+  ctx.lineTo(midL[0],midL[1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=kit.trim;ctx.lineWidth=3.5;ctx.beginPath();
+  ctx.moveTo(midL[0],midL[1]);ctx.lineTo((midR[0]+midL[0])/2,(midR[1]+midL[1])/2-7);
+  ctx.lineTo(midR[0],midR[1]);ctx.stroke();
+  /* torso: tapered jersey */
+  var neck=J("neck"),shR=J("shR"),shL=J("shL");
+  var grad=ctx.createLinearGradient(x-24,neck[1],x+26,hipY);
+  grad.addColorStop(0,kit.jersey);grad.addColorStop(1,kit.jerseyDark);
+  ctx.fillStyle=grad;ctx.beginPath();
+  ctx.moveTo(neck[0]-15*flip,neck[1]+2);
+  ctx.quadraticCurveTo(neck[0]+4*flip,neck[1]-7,shR[0]+13*flip,shR[1]+8);
+  ctx.quadraticCurveTo(hipR[0]+17*flip,hipY-22,hipR[0]+14*flip,hipY-6);
+  ctx.lineTo(hipL[0]-13*flip,hipY-6);
+  ctx.quadraticCurveTo(hipL[0]-16*flip,hipY-26,neck[0]-15*flip,neck[1]+2);
+  ctx.closePath();ctx.fill();
+  /* side stripe + collar */
+  ctx.strokeStyle=kit.trim;ctx.lineWidth=4;ctx.beginPath();
+  ctx.moveTo(shR[0]+11*flip,shR[1]+12);
+  ctx.quadraticCurveTo(hipR[0]+15*flip,hipY-24,hipR[0]+13*flip,hipY-7);ctx.stroke();
+  ctx.lineWidth=3.5;ctx.beginPath();
+  ctx.moveTo(neck[0]-9*flip,neck[1]+1);
+  ctx.quadraticCurveTo(neck[0]+3*flip,neck[1]+9,neck[0]+13*flip,neck[1]+3);ctx.stroke();
+  /* neck + head */
+  var head=J("head");
+  ctx.strokeStyle=kit.skin;ctx.lineWidth=13;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(neck[0],neck[1]+4);ctx.lineTo(head[0],head[1]+9);ctx.stroke();
+  var headRx=16*Math.max(0.42,Math.abs(flip));
+  ctx.fillStyle=kit.skin;ctx.beginPath();
+  ctx.ellipse(head[0],head[1],headRx,17,0,0,Math.PI*2);ctx.fill();
+  /* hair */
+  ctx.fillStyle=kit.hair;ctx.beginPath();
+  ctx.ellipse(head[0]-2*flip,head[1]-6,headRx+0.5,12.5,0,Math.PI*0.95,Math.PI*2.08);
+  ctx.quadraticCurveTo(head[0]-headRx*flip,head[1]+3,head[0]-headRx*0.82*flip,head[1]-3);
+  ctx.closePath();ctx.fill();
+  if(kit.band){
+    ctx.strokeStyle=kit.trim;ctx.lineWidth=5;ctx.beginPath();
+    ctx.ellipse(head[0],head[1]-3,headRx+0.5,15.5,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  }
+  /* eye + ear, profile */
+  ctx.fillStyle="#201612";ctx.beginPath();
+  ctx.arc(head[0]+9*flip*Math.max(0.42,Math.abs(flip)),head[1]+1,2.1,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=kit.skinDark;ctx.beginPath();
+  ctx.arc(head[0]-3*flip,head[1]+3,3.4,0,Math.PI*2);ctx.fill();
+  /* near arm + hands */
+  drawLimb(ctx,shR,J("elR"),J("haR"),13,11,kit.skin);
+  ctx.fillStyle=kit.skin;
+  [J("haR"),J("haL")].forEach(function(h){
+    ctx.beginPath();ctx.arc(h[0],h[1],6.6,0,Math.PI*2);ctx.fill();
+  });
+  /* shoes */
+  [["footL",kit.skinDark],["footR",kit.skin]].forEach(function(pair){
+    var f=J(pair[0]),airborne=f[1]<ANIM_FLOOR-6;
+    ctx.save();ctx.translate(f[0],f[1]);
+    ctx.rotate(airborne?0.38*flip:0);
+    ctx.fillStyle=kit.shoe;ctx.beginPath();
+    var toe=21*flip,heel=-11*flip;
+    ctx.moveTo(heel,-1);ctx.lineTo(heel,-10);
+    ctx.quadraticCurveTo(2*flip,-14,toe,-6);
+    ctx.quadraticCurveTo(toe+3*flip,-2,toe,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle=kit.trim;ctx.fillRect(Math.min(heel,toe),-3.4,Math.abs(toe-heel)+3,3.4);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function drawBall(ctx,pos,alpha,spin){
+  if(!pos||alpha<=0.02) return;
+  var r=17;
+  ctx.save();ctx.globalAlpha*=alpha;
+  ctx.fillStyle="rgba(10,18,44,0.28)";
+  ctx.beginPath();ctx.ellipse(pos[0],ANIM_FLOOR+6,Math.max(7,r-(ANIM_FLOOR-pos[1])*0.045),4.6,0,0,Math.PI*2);ctx.fill();
+  var g=ctx.createRadialGradient(pos[0]-6,pos[1]-7,3,pos[0],pos[1],r+2);
+  g.addColorStop(0,"#ff9a4d");g.addColorStop(0.55,"#f96a12");g.addColorStop(1,"#d94e00");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(pos[0],pos[1],r,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(pos[0],pos[1],r,0,Math.PI*2);ctx.clip();
+  ctx.strokeStyle="rgba(90,32,4,0.85)";ctx.lineWidth=2;
+  ctx.save();ctx.translate(pos[0],pos[1]);ctx.rotate(spin);
+  ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,0,r*0.42,r,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-r*1.05,0,r*0.62,r*0.95,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(r*1.05,0,r*0.62,r*0.95,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();ctx.restore();
+  ctx.strokeStyle="rgba(90,32,4,0.55)";ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(pos[0],pos[1],r-0.8,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+var CROWD=[];
+for(var ci=0;ci<260;ci++){
+  CROWD.push({x:(ci*67)%720,y:26+((ci*41)%86),r:2.2+((ci*13)%3),
+    c:["#8fb0e8","#dbe4f5","#f5b26b","#6f8fc9"][ci%4]});
+}
+function drawScene(ctx,tl,t,sample,state){
+  var W=720,H=420,horizon=302;
+  var bg=ctx.createLinearGradient(0,0,0,horizon);
+  bg.addColorStop(0,"#1a3478");bg.addColorStop(0.6,"#13265e");bg.addColorStop(1,"#0d1c47");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,horizon);
+  /* crowd */
+  CROWD.forEach(function(p){
+    ctx.globalAlpha=0.16+0.1*Math.sin(t*2.4+p.x*0.05);
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  /* light beams */
+  ctx.fillStyle="rgba(255,240,210,0.055)";
+  [[120,0,330,horizon],[430,0,650,horizon]].forEach(function(b){
+    ctx.beginPath();ctx.moveTo(b[0],0);ctx.lineTo(b[0]+70,0);
+    ctx.lineTo(b[2]+90,b[3]);ctx.lineTo(b[2]-130,b[3]);ctx.closePath();ctx.fill();
+  });
+  /* court surface */
+  var floor=ctx.createLinearGradient(0,horizon,0,H);
+  floor.addColorStop(0,"#c98d52");floor.addColorStop(0.45,"#dda25f");floor.addColorStop(1,"#b97a3e");
+  ctx.fillStyle=floor;ctx.fillRect(0,horizon,W,H-horizon);
+  ctx.strokeStyle="rgba(120,70,25,0.25)";ctx.lineWidth=1.4;
+  for(var px=-160;px<W+160;px+=64){
+    ctx.beginPath();ctx.moveTo(px,horizon);ctx.lineTo(px+(px-W/2)*0.24,H);ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(0,horizon+2);ctx.lineTo(W,horizon+2);ctx.stroke();
+  /* paint + arcs */
+  ctx.fillStyle="rgba(19,38,94,0.5)";
+  ctx.beginPath();ctx.moveTo(512,horizon+4);ctx.lineTo(664,horizon+4);
+  ctx.lineTo(692,H);ctx.lineTo(486,H);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.7)";ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.ellipse(ANIM_RIM.x,ANIM_FLOOR+4,318,40,0,Math.PI*1.02,Math.PI*1.98);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(150,ANIM_FLOOR+8,86,17,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,ANIM_FLOOR+16);ctx.lineTo(W,ANIM_FLOOR+16);ctx.stroke();
+  /* extras: cones / ladder / jump marker */
+  if(tl.extras.cones) tl.extras.cones.forEach(function(cx){
+    ctx.fillStyle="#ff5a00";ctx.beginPath();
+    ctx.moveTo(cx-15,ANIM_FLOOR+8);ctx.lineTo(cx,ANIM_FLOOR-34);ctx.lineTo(cx+15,ANIM_FLOOR+8);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fff";ctx.fillRect(cx-8,ANIM_FLOOR-17,16,6);
+  });
+  if(tl.extras.ladder){
+    ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=3;
+    ctx.strokeRect(268,ANIM_FLOOR-4,164,22);
+    for(var lx=268;lx<=432;lx+=27){
+      ctx.beginPath();ctx.moveTo(lx,ANIM_FLOOR-4);ctx.lineTo(lx,ANIM_FLOOR+18);ctx.stroke();
+    }
+  }
+  if(tl.extras.jumpMark){
+    ctx.strokeStyle="rgba(255,179,122,0.9)";ctx.lineWidth=2.4;ctx.setLineDash([8,7]);
+    ctx.beginPath();ctx.moveTo(258,168);ctx.lineTo(448,168);ctx.stroke();ctx.setLineDash([]);
+  }
+  /* hoop: stanchion, board, rim, net */
+  ctx.fillStyle="#0a173c";ctx.fillRect(672,118,20,ANIM_FLOOR-118);
+  ctx.strokeStyle="#0a173c";ctx.lineWidth=11;ctx.beginPath();
+  ctx.moveTo(682,122);ctx.lineTo(656,96);ctx.stroke();
+  ctx.fillStyle="rgba(219,234,255,0.94)";ctx.fillRect(632,76,46,74);
+  ctx.strokeStyle="#ffffff";ctx.lineWidth=3;ctx.strokeRect(632,76,46,74);
+  ctx.strokeStyle="#ff5a00";ctx.lineWidth=3;ctx.strokeRect(641,103,28,34);
+  var sway=0;
+  if(sample.ball&&Math.abs(sample.ball[0]-ANIM_RIM.x)<52&&Math.abs(sample.ball[1]-ANIM_RIM.y)<66)
+    sway=(sample.ball[0]-ANIM_RIM.x)*0.22+Math.sin(t*17)*3;
+  ctx.strokeStyle="rgba(255,255,255,0.92)";ctx.lineWidth=2.2;
+  for(var ni=-2;ni<=2;ni++){
+    ctx.beginPath();ctx.moveTo(ANIM_RIM.x+ni*9,ANIM_RIM.y+3);
+    ctx.quadraticCurveTo(ANIM_RIM.x+ni*6+sway*0.6,ANIM_RIM.y+26,ANIM_RIM.x+ni*4.4+sway,ANIM_RIM.y+47);
+    ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(ANIM_RIM.x-18,ANIM_RIM.y+16);
+  ctx.quadraticCurveTo(ANIM_RIM.x+sway*0.5,ANIM_RIM.y+27,ANIM_RIM.x+18,ANIM_RIM.y+16);ctx.stroke();
+  ctx.strokeStyle="#ff5a00";ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(ANIM_RIM.x,ANIM_RIM.y,21,5.4,0,0,Math.PI*2);ctx.stroke();
+  /* ball trail */
+  state.trail.forEach(function(p,i){
+    ctx.globalAlpha=0.05+0.16*(i/Math.max(1,state.trail.length));
+    ctx.fillStyle="#ff8a3d";ctx.beginPath();
+    ctx.arc(p[0],p[1],13,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  /* speed lines */
+  if(Math.abs(sample.vx)>250&&sample.alpha>0.4){
+    ctx.strokeStyle="rgba(255,255,255,0.4)";ctx.lineWidth=3;ctx.lineCap="round";
+    var dir=sample.vx>0?-1:1,hipY=ANIM_FLOOR-sample.pose.hipH;
+    for(var si=0;si<4;si++){
+      var sy=hipY-44+si*26,sx=sample.x+dir*(44+si*7);
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+dir*(38+si*9),sy);ctx.stroke();
+    }
+  }
+  if(sample.def) drawAthlete(ctx,sample.def.x,sample.def.pose,sample.def.flip,sample.def.alpha,KIT_DEF);
+  if(tl.extras.oppBall&&sample.def){
+    var ob=[sample.def.x-60,ANIM_FLOOR-18-Math.abs(Math.sin(t*8.4))*48];
+    drawBall(ctx,ob,sample.def.alpha,state.spin);
+  }
+  if(sample.behind) drawBall(ctx,sample.ball,sample.ballAlpha*sample.alpha,state.spin);
+  drawAthlete(ctx,sample.x,sample.pose,sample.flip,sample.alpha,KIT_PLAYER);
+  if(!sample.behind) drawBall(ctx,sample.ball,sample.ballAlpha*sample.alpha,state.spin);
+  if(sample.ball2) drawBall(ctx,sample.ball2,sample.alpha,state.spin*1.3);
+}
+var animState=null;
+function animPanelHtml(d){
+  return '<div class="anim-panel"><canvas id="drillAnim" width="960" height="560" '+
+    'aria-label="אנימציה של התרגיל '+esc(d.name)+'"></canvas>'+
+    '<div class="anim-bar"><span class="anim-phase" id="animPhase"></span>'+
+    '<button id="animPlay" onclick="toggleAnimPlay()">השהה</button>'+
+    '<button id="animSpeed" onclick="cycleAnimSpeed()">מהירות רגילה</button>'+
+    '<button onclick="restartAnim()">מהתחלה</button>'+
+    '<input class="anim-scrub" id="animScrub" type="range" min="0" max="1000" value="0" '+
+    'aria-label="מיקום באנימציה" oninput="scrubAnim(this)"></div></div>';
+}
+function startDrillAnim(d){
+  var canvas=$("drillAnim"); if(!canvas) return;
+  var tl=animTimeline(drillAnimPattern(d));
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  animState={tl:tl,time:reduced?tl.dur*0.38:0,playing:!reduced,speed:1,
+    last:0,raf:0,trail:[],spin:0,phase:-1,canvas:canvas,scrubbing:false};
+  var play=$("animPlay"); if(play) play.textContent=animState.playing?"השהה":"הפעל";
+  drawAnimFrame();
+  if(animState.playing) animState.raf=requestAnimationFrame(animTick);
+}
+function stopDrillAnim(){
+  if(animState&&animState.raf) cancelAnimationFrame(animState.raf);
+  animState=null;
+}
+function drawAnimFrame(){
+  if(!animState) return;
+  var canvas=animState.canvas,ctx=canvas.getContext("2d");
+  ctx.setTransform(canvas.width/720,0,0,canvas.height/420,0,0);
+  var sample=animSample(animState.tl,animState.time);
+  drawScene(ctx,animState.tl,animState.time,sample,animState);
+  var phase=0;
+  animState.tl.phases.forEach(function(p,i){ if(animState.time>=p[0]) phase=i; });
+  if(phase!==animState.phase){
+    animState.phase=phase;
+    var el=$("animPhase");
+    if(el) el.textContent=animState.tl.phases[phase]?animState.tl.phases[phase][1]:"";
+  }
+  var scrub=$("animScrub");
+  if(scrub&&!animState.scrubbing)
+    scrub.value=Math.round(animState.time/animState.tl.dur*1000);
+}
+function animTick(ts){
+  if(!animState||!animState.playing) return;
+  if(!document.getElementById("drillAnim")){ stopDrillAnim(); return; }
+  var dt=animState.last?Math.min(0.05,(ts-animState.last)/1000):0.016;
+  animState.last=ts;
+  var prev=animState.time;
+  animState.time=(animState.time+dt*animState.speed)%animState.tl.dur;
+  if(animState.time<prev) animState.trail=[];
+  var sample=animSample(animState.tl,animState.time);
+  if(sample.ball&&sample.ballAlpha>0.4){
+    animState.trail.push(sample.ball);
+    if(animState.trail.length>9) animState.trail.shift();
+    animState.spin+=dt*animState.speed*7;
+  } else animState.trail=[];
+  drawAnimFrame();
+  animState.raf=requestAnimationFrame(animTick);
+}
+function toggleAnimPlay(){
+  if(!animState) return;
+  animState.playing=!animState.playing;
+  animState.last=0;
+  var play=$("animPlay"); if(play) play.textContent=animState.playing?"השהה":"הפעל";
+  if(animState.playing) animState.raf=requestAnimationFrame(animTick);
+  else if(animState.raf) cancelAnimationFrame(animState.raf);
+}
+function cycleAnimSpeed(){
+  if(!animState) return;
+  animState.speed=animState.speed===1?0.5:animState.speed===0.5?0.25:1;
+  var btn=$("animSpeed");
+  if(btn) btn.textContent=animState.speed===1?"מהירות רגילה":
+    animState.speed===0.5?"אטי ×0.5":"אטי מאוד ×0.25";
+}
+function restartAnim(){
+  if(!animState) return;
+  animState.time=0;animState.trail=[];animState.phase=-1;drawAnimFrame();
+}
+function scrubAnim(input){
+  if(!animState) return;
+  animState.scrubbing=true;
+  animState.time=(+input.value)/1000*animState.tl.dur;
+  animState.trail=[];
+  drawAnimFrame();
+  setTimeout(function(){ if(animState) animState.scrubbing=false; },60);
+}
+
 /* ---------- drill detail ---------- */
 function openDrill(id){
   var d=id==="free-shooting"?FREE_SHOOTING:drillById(id); if(!d) return;
@@ -2108,6 +2957,7 @@ function openDrill(id){
       d.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join("")+'</div>'+
     '<h2 class="sec" style="margin-top:10px">'+esc(d.name)+'</h2>'+
     '<p style="font-size:18px;font-weight:600;line-height:1.55">'+esc(d.hook)+'</p>'+
+    animPanelHtml(d)+
     '<div class="stats" style="grid-template-columns:repeat(3,1fr)">'+
       '<div class="stat"><b>'+d.minutes+'</b><span>דקות</span></div>'+
       '<div class="stat"><b>'+d.target+'</b><span>'+esc(d.unit)+'</span></div>'+
@@ -2124,11 +2974,12 @@ function openDrill(id){
     '<p style="color:var(--muted);font-weight:600">ציוד: '+esc(d.equip)+'</p>'+
     '<button class="btn orange block" style="margin:10px 0 6px" onclick="startQueue(\''+d.id+'\',\'\')">התחל תרגיל</button>'+
   '</div>');
+  startDrillAnim(d);
 }
 
 /* ---------- overlay ---------- */
-function openScreen(html){ var s=$("screen"); s.innerHTML=html; s.classList.add("open"); s.scrollTop=0; }
-function closeScreen(){ stopCam(); stopSessionTimer(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
+function openScreen(html){ stopDrillAnim(); var s=$("screen"); s.innerHTML=html; s.classList.add("open"); s.scrollTop=0; }
+function closeScreen(){ stopDrillAnim(); stopCam(); stopSessionTimer(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
 
 /* ---------- session player ---------- */
 var sess=null, sessTimer=null;
@@ -2348,7 +3199,8 @@ function chalBestText(def){
   return main+' · הושלם '+(runs===1?'פעם אחת':runs+' פעמים');
 }
 function viewChallenges(){
-  var html='<p class="sec-sub">בחר אתגר, זרוק ולחץ קלעתי או החטאתי אחרי כל זריקה. האחוזים, הצדדים והשיא האישי מחושבים לבד.</p>';
+  var html=dailyCardHtml()+
+    '<p class="sec-sub">בחר אתגר, זרוק ולחץ קלעתי או החטאתי אחרי כל זריקה. האחוזים, הצדדים והשיא האישי מחושבים לבד.</p>';
   SHOOT_GROUPS.forEach(function(group){
     html+='<h2 class="sec">'+esc(group)+'</h2><div class="grid">'+
       SHOOT_CHALLENGES.filter(function(c){return c.group===group;}).map(function(def){
@@ -2376,7 +3228,8 @@ function chalPlan(def){
 function startChallenge(id){
   var def=chalDef(id); if(!def) return;
   chal={def:def,plan:chalPlan(def),makes:0,attempts:0,streak:0,bestStreak:0,
-    zones:{},history:[],zone:"top",start:Date.now(),elapsed:0,quitArm:0};
+    zones:{},history:[],zone:"top",start:Date.now(),elapsed:0,quitArm:0,
+    startedDay:todayKey(),isDaily:dailyDefForKey(todayKey()).id===def.id};
   renderChallenge();
   stopSessionTimer();
   sessTimer=setInterval(function(){
@@ -2418,11 +3271,12 @@ function renderChallenge(){
     nowSub='זריקה '+(chal.attempts+1)+' מתוך '+total+' · אפשר להחליף נקודה במגרש';
   } else {
     nowTitle='עכשיו: '+cur.label;
-    nowSub='זריקה '+cur.posInSeg+' מתוך '+cur.segCount+' בחלק הזה · נשארו '+(total-chal.attempts)+' באתגר';
+    nowSub='זריקה '+cur.posInSeg+' מתוך '+cur.segCount+' בחלק הזה · נשארו '+(total-chal.attempts)+' באתגר'+
+      (chal.isDaily?' · כדי להשלים את האתגר היומי צריך לפחות '+def.par+'%':"");
   }
   var segStats=chalSegStats();
   var body='<div class="topbar"><button class="back" onclick="quitChallenge()" aria-label="יציאה">✕</button>'+
-    '<h2>אתגר: '+esc(def.name)+'</h2><span class="tag">+'+def.xp+' XP</span></div>'+
+    '<h2>אתגר: '+esc(def.name)+'</h2>'+(chal.isDaily?'<span class="tag elite">האתגר היומי</span>':"")+'<span class="tag">+'+def.xp+' XP</span></div>'+
     '<div class="wrap">'+
     '<div class="now-box"><b>'+esc(nowTitle)+'</b><span>'+esc(nowSub)+'</span></div>'+
     '<div class="timer" id="chalTimer" style="margin-top:10px">'+fmtTime(chal.elapsed)+'</div>';
@@ -2496,6 +3350,16 @@ function finishChallenge(partial){
     challengeId:def.id,partial:!!partial,xpBonus:xpBonus,
     breakdown:chalSegStats()};
   store.sessions.push(rec); save(); checkMission();
+  var isDaily=!!(chal.isDaily&&chal.startedDay===todayKey());
+  var dailyPassed=isDaily&&!partial&&dailyPass(def,chal.makes,chal.attempts);
+  var dailyBonus=0, dailyStreakNow=0;
+  if(dailyPassed){
+    dailyStreakNow=dailyStats().streak;
+    if((store.dailyXp||{})[todayKey()]===undefined){
+      dailyBonus=50+Math.min(50,dailyStreakNow*10);
+      store.dailyXp=store.dailyXp||{}; store.dailyXp[todayKey()]=dailyBonus; save();
+    }
+  }
   stopSessionTimer();
   var isRecord=false;
   if(!partial){
@@ -2504,14 +3368,17 @@ function finishChallenge(partial){
     else isRecord=pct>chalPct(prevBest.makes,prevBest.attempts)||
       (pct===chalPct(prevBest.makes,prevBest.attempts)&&chal.makes>prevBest.makes);
   }
-  var xpEarned=25+chal.makes*2+xpBonus;
+  var xpEarned=25+chal.makes*2+xpBonus+dailyBonus;
   var grade;
-  if(partial) grade="נשמר באמצע. בפעם הבאה עד הסוף.";
+  if(dailyPassed) grade="האתגר היומי הושלם! אתה על רצף של "+dailyStreakNow+(dailyStreakNow===1?" יום":" ימים")+". מחר מחכה אתגר חדש."+(dailyBonus?" בונוס יומי: +"+dailyBonus+" XP.":"");
+  else if(partial) grade="נשמר באמצע. בפעם הבאה עד הסוף."+(isDaily?" האתגר היומי מחכה לך עד חצות.":"");
   else if(def.streak) grade="הגעת ל־"+def.streak+" ברצף ב־"+chal.attempts+" זריקות.";
   else if(pct>=def.par+20) grade="רמה של צלף. הרבה מעל הרף.";
   else if(pct>=def.par) grade="עברת את הרף של "+def.par+"%. חזק.";
   else if(pct>=def.par-15) grade="קרוב לרף של "+def.par+"%. עוד ניסיון אחד.";
   else grade="הרף הוא "+def.par+"%. האתגר הזה מחכה לניסיון הבא שלך.";
+  if(isDaily&&!dailyPassed&&!partial&&!def.streak)
+    grade+=" האתגר היומי עוד לא הושלם: צריך לפחות "+def.par+"%. אפשר לנסות שוב היום, הרצף עדיין חי.";
   var zoneRows=Object.keys(chal.zones).filter(function(zid){return chal.zones[zid].a>0;});
   var breakdownHtml="";
   if(def.segments.length>1){
@@ -2529,7 +3396,8 @@ function finishChallenge(partial){
   var defId=def.id;
   chal=null;
   openScreen('<div class="wrap" style="padding-top:44px;text-align:center">'+
-    (isRecord?'<span class="record-badge">שיא אישי חדש</span>':'<div style="font-size:56px">🏀</div>')+
+    (dailyPassed?'<span class="record-badge">האתגר היומי הושלם · רצף '+dailyStreakNow+' ימים</span>'
+      :isRecord?'<span class="record-badge">שיא אישי חדש</span>':'<div style="font-size:56px">🏀</div>')+
     '<h2 class="sec" style="margin-top:12px">'+(partial?"האתגר נשמר":"האתגר הושלם")+': '+esc(def.name)+'</h2>'+
     '<p class="sec-sub">'+esc(grade)+'</p>'+
     '<div class="big-num" style="font-size:clamp(64px,20vw,104px)">'+pct+'<small>%</small></div>'+
@@ -2538,7 +3406,9 @@ function finishChallenge(partial){
       '<div class="stat"><b>'+rec.bestStreak+'</b><span>רצף הכי ארוך</span></div>'+
       '<div class="stat"><b>+'+xpEarned+'</b><span>XP</span></div></div>'+
     breakdownHtml+
-    '<button class="btn orange block" style="margin-top:20px" onclick="startChallenge(\''+defId+'\')">עוד פעם</button>'+
+    '<button class="btn orange block" style="margin-top:20px" onclick="startChallenge(\''+defId+'\')">'+
+      (isDaily&&!dailyPassed?"נסה שוב את האתגר היומי":"עוד פעם")+'</button>'+
+    (dailyPassed?'<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button>':"")+
     '<button class="btn ghost block" style="margin-top:10px" onclick="goChallenges()">אתגר אחר</button>'+
     '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'progress\')">לראות התקדמות ושיאים</button>'+
   '</div>');
@@ -3140,6 +4010,16 @@ function coachPendingReply(t){
   }
   return null;
 }
+function coachDailyReply(){
+  var t=dailyToday(), def=t.def;
+  var target=def.streak?def.streak+" ברצף":"לפחות "+def.par+"%";
+  var text=t.done
+    ? "האתגר היומי של היום כבר הושלם: "+def.name+". אתה על רצף של "+t.stats.streak+" ימים. מחר מחכה "+t.tomorrow.name+", אז לא שוברים את הרצף."
+    : "האתגר היומי של היום: "+def.name+". "+def.desc+"\nהיעד: "+target+", וזה שווה +"+t.bonus+" XP בונוס."+
+      (t.stats.streak>0?"\nשים לב: אתה על רצף של "+t.stats.streak+" ימים. אם לא משלימים היום, הוא נשבר.":"\nזו ההזדמנות להתחיל רצף חדש.")+
+      (t.best&&!def.streak?"\nהניסיון הכי טוב שלך היום: "+t.best.makes+"/"+t.best.attempts+" ("+chalPct(t.best.makes,t.best.attempts)+"%). קרוב. עוד ניסיון אחד.":"");
+  return {text:text,actions:[{label:t.done?"נסה לשפר את התוצאה":"התחל את האתגר היומי",fn:"startChallenge('"+def.id+"')"}]};
+}
 function coachTodayReply(){
   var a=store.answers;
   var plan=planDrills();
@@ -3157,9 +4037,12 @@ function coachTodayReply(){
     : "האימון שלך היום: "+plan.length+" תרגילים, כ-"+mins+" דקות."+
       (a&&a.note?"\nהתחשבתי גם במה שכתבת: ״"+a.note+"״":"")+focus+
       "\nמתחילים מהראשון ועוברים תרגיל־תרגיל. אלה הראשונים:";
+  var dt=dailyToday();
+  intro+="\nוהאתגר היומי של היום: "+dt.def.name+(dt.done?" — כבר הושלם, רצף של "+dt.stats.streak+" ימים.":" — עוד לא הושלם. לא שוברים רצף.");
   return {text:intro,
     drills:(left.length?left:plan).slice(0,3).map(function(d){return d.id;}),
-    actions:[{label:"התחל את האימון שלי",fn:"startPlan()"}]};
+    actions:[{label:"התחל את האימון שלי",fn:"startPlan()"},
+      {label:dt.done?"נסה לשפר את האתגר היומי":"התחל את האתגר היומי",fn:"startChallenge('"+dt.def.id+"')"}]};
 }
 function coachReply(raw){
   var t=String(raw||"").trim();
@@ -3177,6 +4060,10 @@ function coachReply(raw){
 
   /* An answer to the question we just asked wins over keyword matching,
      unless it is clearly a brand-new explicit request. */
+  if(has(["אתגר יומי","האתגר של היום","אתגר היום","רצף ימים","הרצף שלי"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return coachDailyReply();
+  }
   var explicitNew=has(["מה להתאמן","אימון היום","תרגיל ל","תרגילים ל","איך משפרים","מה הסטטיסטיקה","כמה קלעתי"]);
   if(coachCtx.pending&&!explicitNew){
     var pendingReply=coachPendingReply(t);
@@ -3487,6 +4374,7 @@ function viewProgress(){
     });
   });
   var hist=store.sessions.slice().reverse().slice(0,15);
+  var dst=dailyStats(), dtoday=dailyToday();
   return '<div class="wrap"><h2 class="sec" style="margin-top:22px">ההתקדמות שלי</h2>'+
     '<p class="sec-sub">רמה '+lvl+' · '+xp+' XP · עוד '+(nextXp-xp)+' XP לרמה הבאה</p>'+
     '<div class="bar level-bar"><i style="width:'+lvlPct+'%"></i></div>'+
@@ -3495,6 +4383,13 @@ function viewProgress(){
       '<div class="stat"><b>'+m.totalMakes+'</b><span>קליעות</span></div>'+
       '<div class="stat"><b>'+pct+'%</b><span>אחוזים</span></div>'+
       '<div class="stat"><b>'+m.dayStreak+'</b><span>ימים ברצף</span></div></div>'+
+    '<h2 class="sec">האתגר היומי</h2>'+
+    '<div class="card daily-light"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'+
+      '<div style="flex:1;min-width:180px"><b style="font-size:19px">'+(dst.todayDone?"האתגר של היום הושלם ✓":"האתגר של היום: "+esc(dtoday.def.name))+'</b>'+
+      '<div style="color:var(--muted);font-weight:600;margin-top:3px">רצף נוכחי: '+dst.streak+' ימים · שיא רצף: '+dst.best+' · הושלמו בסך הכול: '+dst.doneCount+'</div></div>'+
+      weekStripHtml(dst.set)+
+      '<button class="btn" onclick="startChallenge(\''+dtoday.def.id+'\')">'+(dst.todayDone?"נסה לשפר":"התחל את האתגר")+'</button>'+
+    '</div></div>'+
     '<h2 class="sec">קליעות ב־14 הימים האחרונים</h2>'+
     '<div class="card"><div class="chart">'+days.map(function(d){
       return '<div class="col"><i style="height:'+Math.max(3,Math.round(d.v/max*100))+'%" title="'+d.v+'"></i><span>'+d.label+'</span></div>';
@@ -3555,7 +4450,7 @@ function importData(input){
   r.readAsText(f);
 }
 function resetAll(btn){
-  if(btn.dataset.arm){ store={answers:null,sessions:[],missionXp:{},freeDraft:null}; free=null; save(); go("home"); toast("הכול אופס"); }
+  if(btn.dataset.arm){ store={answers:null,sessions:[],missionXp:{},dailyXp:{},freeDraft:null}; free=null; save(); go("home"); toast("הכול אופס"); }
   else{ btn.dataset.arm="1"; btn.textContent="בטוח? לחץ שוב לאיפוס"; setTimeout(function(){btn.dataset.arm="";btn.textContent="אפס הכול";},3500); }
 }
 
