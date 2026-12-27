@@ -407,7 +407,7 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .pay-steps li::before{content:counter(ps);flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900;display:grid;place-items:center}
 .code-box{background:var(--navy);color:#fff;border-radius:18px;padding:16px;text-align:center;font-family:Archivo,monospace;font-size:clamp(19px,6vw,27px);font-weight:900;letter-spacing:.06em;direction:ltr;word-break:break-all}
 .owner-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
-.owner-row .code{font-family:Archivo,monospace;direction:ltr;font-weight:800;color:var(--navy)}
+.owner-row .code{font-family:Archivo,monospace;direction:ltr;font-weight:800;color:var(--navy);word-break:break-all}
 .feature-list{padding:0;margin:0;list-style:none}
 .feature-list li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:700;line-height:1.45}
 .feature-list li:last-child{border-bottom:0}
@@ -2043,9 +2043,11 @@ function ensureStoreShape(s){
   if(s.freeDraft===undefined) s.freeDraft=null;
   if(!s.access||typeof s.access!=="object") s.access=null;
   if(!Array.isArray(s.ownerCodes)) s.ownerCodes=[];
+  if(!s.codeLocks||typeof s.codeLocks!=="object") s.codeLocks={};
   if(!Array.isArray(s.shootingUses)) s.shootingUses=[];
   if(s.trialRequest===undefined) s.trialRequest=null;
   if(s.ownerPin===undefined) s.ownerPin=null;
+  if(s.ownerPinHash===undefined) s.ownerPinHash=null;
   return s;
 }
 function loadStore(){
@@ -2064,12 +2066,11 @@ var FREE_CHALLENGES_PER_WEEK=2;
 var FREE_SHOOTING_PER_WEEK=3;
 /* Codes the owner reported as shared get blocked here in the next update. */
 var REVOKED_CODES=[];
-var OWNER_PIN_DEFAULT="7319";
 function accessState(){
   var a=store.access||{}, now=Date.now();
   if(a.type==="owner") return {tier:"pro",owner:true,name:"הבעלים",trialUsed:!!a.trialUsed};
   if(a.type==="pro"&&a.expiry>now&&REVOKED_CODES.indexOf(a.code)<0)
-    return {tier:"pro",name:a.name||"",plan:a.plan,expiry:a.expiry,code:a.code,trialUsed:!!a.trialUsed};
+    return {tier:"pro",name:a.name||"",email:a.email||"",plan:a.plan,expiry:a.expiry,code:a.code,trialUsed:!!a.trialUsed};
   if(a.type==="trial"&&a.expiry>now)
     return {tier:"trial",name:a.name||"",email:a.email||"",code:a.code,expiry:a.expiry,daysLeft:Math.max(1,Math.ceil((a.expiry-now)/86400000)),trialUsed:true,
       pledge:!!a.pledge,intendedPlan:a.intendedPlan||""};
@@ -2116,65 +2117,171 @@ function freeShootingBlocked(){
   }
   return freeShootingLeft()<=0;
 }
-/* personal code: TP + plan + expiry + checksum bound to the buyer's name */
+/* personal code: signed with the owner's private key, which is NOT in
+   this page. The page ships only the owner's public key, so it can verify
+   a code but nobody can mint one from the source, and there is no default
+   owner PIN to read out of it either. Each code is signed over ONE user
+   (the buyer's name + email) + plan + expiry + a unique serial, so the
+   same code cannot be activated under a different name or a different
+   email (another user), and tampering with any part breaks the signature.
+   First activation also locks the code on this device to that user and
+   their password, and a renewal code for the same user needs the same
+   password. Codes from the old in-page checksum scheme no longer
+   activate; the owner reissues a signed code, while subscriptions
+   already active on a device keep working until they expire. */
+var OWNER_PUBLIC_KEY={kty:"EC",crv:"P-256",
+  x:"BHHJgJIWr7oSJkikmWRAKSHKmOO1uFnHGfMBqK9LzbE",
+  y:"3Pp3PT0sCe6S2cX8A1qCPEF1TfLN3DCnqxI1iowRM0Q"};
 function normName(name){
   return String(name||"").trim().replace(/\s+/g," ").replace(/["'׳״]/g,"").toLowerCase();
 }
-function codeCheck(name,plan,expiryKey){
-  var str=normName(name)+"|"+plan+"|"+expiryKey+"|top-player-personal-code-v1";
-  var h1=2166136261,h2=424243,alpha="ABCDEFGHJKMNPQRSTUVWXYZ23456789",out="";
-  for(var i=0;i<str.length;i++){
-    var c=str.charCodeAt(i);
-    h1=Math.imul(h1^c,16777619); h2=Math.imul(h2+c,2654435761);
-  }
-  for(var j=0;j<6;j++){
-    h1=Math.imul(h1^(h1>>>13),16777619); h2=Math.imul(h2^(h2>>>11),2654435761);
-    out+=alpha[Math.abs(h1+h2)%alpha.length];
-  }
+function normEmail(email){ return String(email||"").trim().toLowerCase(); }
+function b64urlEncode(bytes){
+  var bin="";
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecode(str){
+  str=String(str).replace(/-/g,"+").replace(/_/g,"/");
+  while(str.length%4) str+="=";
+  var bin=atob(str), out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
   return out;
 }
 function expiryKeyOf(ts){
   var d=new Date(ts), pad=function(n){return (n<10?"0":"")+n;};
   return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate());
 }
-function makePersonalCode(name,plan){
+function randomSerial(){
+  var alpha="ABCDEFGHJKMNPQRSTUVWXYZ23456789",out="",i;
+  try{
+    var buf=new Uint8Array(6); crypto.getRandomValues(buf);
+    for(i=0;i<6;i++) out+=alpha[buf[i]%alpha.length];
+  }catch(e){
+    for(i=0;i<6;i++) out+=alpha[Math.floor(Math.random()*alpha.length)];
+  }
+  return out;
+}
+function codePayload(name,email,plan,expiryKey,serial){
+  return ["top-player-signed-code-v1",normName(name),normEmail(email),plan,expiryKey,serial].join("|");
+}
+function subtleOk(){ return !!(window.crypto&&crypto.subtle&&crypto.subtle.importKey); }
+function importOwnerPublicKey(){
+  return crypto.subtle.importKey("jwk",OWNER_PUBLIC_KEY,
+    {name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+}
+function verifyCodeSignature(name,email,plan,expiryKey,serial,sig){
+  if(!subtleOk()) return Promise.resolve(false);
+  return importOwnerPublicKey().then(function(key){
+    return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,b64urlDecode(sig),
+      new TextEncoder().encode(codePayload(name,email,plan,expiryKey,serial)));
+  }).catch(function(){ return false; });
+}
+function signCodePayload(ownerPrivateKey,payload){
+  var jwk={kty:"EC",crv:"P-256",x:OWNER_PUBLIC_KEY.x,y:OWNER_PUBLIC_KEY.y,
+    d:String(ownerPrivateKey||"").trim()};
+  return crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"])
+    .then(function(key){
+      return crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,
+        new TextEncoder().encode(payload));
+    })
+    .then(function(sig){ return b64urlEncode(new Uint8Array(sig)); });
+}
+function ownerKeyIsValid(ownerPrivateKey){
+  if(!subtleOk()||!String(ownerPrivateKey||"").trim()) return Promise.resolve(false);
+  var payload="top-player-owner-key-check";
+  return signCodePayload(ownerPrivateKey,payload).then(function(sig){
+    return importOwnerPublicKey().then(function(key){
+      return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,b64urlDecode(sig),
+        new TextEncoder().encode(payload));
+    });
+  }).catch(function(){ return false; });
+}
+function makePersonalCode(name,plan,email,ownerPrivateKey){
   var days=plan==="Y"?365:(plan==="T"?5:30);
   var expiry=Date.now()+days*86400000;
-  var key=expiryKeyOf(expiry);
-  return {code:"TP"+plan+"-"+key+"-"+codeCheck(name,plan,key),expiry:expiry,plan:plan};
+  var key=expiryKeyOf(expiry), serial=randomSerial();
+  return signCodePayload(ownerPrivateKey,codePayload(name,email,plan,key,serial))
+    .then(function(sig){
+      return {code:"TP"+plan+"-"+key+"-"+serial+"-"+sig,
+        expiry:expiry,plan:plan,serial:serial};
+    });
 }
-function validatePersonalCode(name,input){
-  var code=String(input||"").trim().toUpperCase().replace(/\s+/g,"");
-  var m=code.match(/^TP([MYT])-(\d{6})-([A-Z0-9]{6})$/);
-  if(!m) return {ok:false,error:"הקוד לא נראה תקין. בדוק שהעתקת אותו בדיוק כמו שקיבלת."};
-  if(!normName(name)) return {ok:false,error:"צריך להכניס את השם שהקוד רשום עליו."};
-  if(REVOKED_CODES.indexOf(code)>=0) return {ok:false,error:"הקוד הזה בוטל. פנה למי שנתן לך אותו."};
-  if(codeCheck(name,m[1],m[2])!==m[3])
-    return {ok:false,error:"הקוד לא מתאים לשם הזה. הקוד אישי ורשום על שם אחד בלבד."};
+function validatePersonalCode(name,email,input){
+  var code=String(input||"").trim().replace(/\s+/g,"");
+  if(/^TP[MYT]-\d{6}-[A-Z0-9]{6}(-[A-Z0-9]{6})?$/i.test(code))
+    return Promise.resolve({ok:false,error:"זה קוד ישן שכבר לא עובד. פנה למי שנתן לך אותו וקבל קוד חדש, בלי תשלום נוסף."});
+  var m=code.match(/^TP([MYT])-(\d{6})-([A-Z0-9]{6})-([A-Za-z0-9_-]{80,90})$/i);
+  if(!m) return Promise.resolve({ok:false,error:"הקוד לא נראה תקין. בדוק שהעתקת אותו בדיוק כמו שקיבלת, בלי לפספס תווים."});
+  if(!normName(name)) return Promise.resolve({ok:false,error:"צריך להכניס את השם שהקוד רשום עליו."});
+  if(!normEmail(email))
+    return Promise.resolve({ok:false,error:"צריך להכניס את האימייל שהקוד רשום עליו. הקוד עובד רק במשתמש אחד."});
+  var plan=m[1].toUpperCase(), serial=m[3].toUpperCase(), sig=m[4];
+  var fullCode="TP"+plan+"-"+m[2]+"-"+serial+"-"+sig;
+  if(REVOKED_CODES.indexOf(fullCode)>=0)
+    return Promise.resolve({ok:false,error:"הקוד הזה בוטל. פנה למי שנתן לך אותו."});
   var yy=2000+ +m[2].slice(0,2), mo=+m[2].slice(2,4)-1, dd=+m[2].slice(4,6);
   var expiry=new Date(yy,mo,dd,23,59,59).getTime();
-  if(expiry<Date.now()) return {ok:false,error:"הקוד פג תוקף ב־"+fmtDateHe(expiry)+". צריך לחדש את המנוי."};
-  return {ok:true,code:code,plan:m[1],expiry:expiry};
+  if(expiry<Date.now())
+    return Promise.resolve({ok:false,error:"הקוד פג תוקף ב־"+fmtDateHe(expiry)+". צריך לחדש את המנוי."});
+  return verifyCodeSignature(name,email,plan,m[2],serial,sig).then(function(valid){
+    if(!valid) return {ok:false,error:"הקוד לא מתאים למשתמש הזה. הקוד רשום על שם ואימייל אחד בלבד, ואי אפשר להפעיל אותו במשתמש אחר."};
+    return {ok:true,code:fullCode,plan:plan,expiry:expiry,serial:serial,boundToEmail:true};
+  });
 }
 function activateCode(){
-  var name=$("payName").value, input=$("payCode").value;
-  var r=validatePersonalCode(name,input), err=$("payError");
-  if(!r.ok){ err.textContent=r.error; return; }
-  finishActivateCode(name,r);
+  var name=$("payName").value,
+      email=normEmail($("payEmail")?$("payEmail").value:""),
+      pass=$("payPass")?$("payPass").value:"",
+      input=$("payCode").value, err=$("payError");
+  validatePersonalCode(name,email,input).then(function(r){
+    if(!r.ok){ err.textContent=r.error; return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+      err.textContent="צריך להכניס את האימייל שהקוד רשום עליו — הקוד עובד רק במשתמש הזה."; return;
+    }
+    if(pass.length<6){
+      err.textContent="צריך סיסמה למשתמש שלך, לפחות 6 תווים. בפעם הראשונה בוחרים אותה, ובכל הפעלה נוספת מכניסים את אותה סיסמה.";
+      return;
+    }
+    passHash(email,pass).then(function(hash){
+      var locks=store.codeLocks||{}, lock=locks[r.code];
+      if(lock&&(normName(lock.name)!==normName(name)||normEmail(lock.email)!==email)){
+        err.textContent="הקוד הזה כבר הופעל במשתמש אחד ("+lock.email+") ואי אפשר להפעיל אותו במשתמש אחר.";
+        return;
+      }
+      if(lock&&lock.passHash&&lock.passHash!==hash){
+        err.textContent="הסיסמה לא מתאימה למשתמש שהקוד נעול עליו ("+email+"). הקוד עובד רק במשתמש הזה, עם הסיסמה שלו.";
+        return;
+      }
+      var other=null;
+      Object.keys(locks).forEach(function(k){
+        if(k!==r.code&&normEmail(locks[k].email)===email) other=locks[k];
+      });
+      if(!lock&&other&&other.passHash&&other.passHash!==hash){
+        err.textContent="הסיסמה לא מתאימה למשתמש "+email+". מכניסים את הסיסמה של המשתמש הזה, כמו בהפעלה הראשונה.";
+        return;
+      }
+      finishActivateCode(name,email,hash,r);
+    });
+  });
 }
-function finishActivateCode(name,r){
+function finishActivateCode(name,email,hash,r){
   var prev=store.access||{};
   var cleanName=String(name).trim().replace(/\s+/g," ");
+  store.codeLocks=store.codeLocks||{};
+  if(!store.codeLocks[r.code])
+    store.codeLocks[r.code]={name:cleanName,email:email,passHash:hash,plan:r.plan,
+      expiry:r.expiry,firstActivated:Date.now()};
   if(r.plan==="T"){
-    store.access={type:"trial",name:cleanName,plan:"T",expiry:r.expiry,code:r.code,trialUsed:true};
+    store.access={type:"trial",name:cleanName,email:email,plan:"T",expiry:r.expiry,code:r.code,trialUsed:true};
     save(); closeScreen(); render(); window.scrollTo(0,0);
-    toast("5 ימי הניסיון הופעל על שם "+cleanName+" — הכול פתוח עד "+fmtDateHe(r.expiry));
+    toast("5 ימי הניסיון הופעל על המשתמש "+email+" — הכול פתוח עד "+fmtDateHe(r.expiry));
     return;
   }
-  store.access={type:"pro",name:cleanName,plan:r.plan,
+  store.access={type:"pro",name:cleanName,email:email,plan:r.plan,
     expiry:r.expiry,code:r.code,trialUsed:!!prev.trialUsed||prev.type==="trial"};
   save(); closeScreen(); render(); window.scrollTo(0,0);
-  toast("המנוי הופעל על שם "+store.access.name+" — הכול פתוח עד "+fmtDateHe(r.expiry));
+  toast("המנוי הופעל על המשתמש "+email+" — הכול פתוח עד "+fmtDateHe(r.expiry));
 }
 function trialProgressText(){
   var acc=store.access||{}, end=acc.expiry||0, start=end-5*86400000;
@@ -2330,7 +2437,7 @@ function openPaywall(feature){
   if(a.tier==="trial") status='<div class="callout">5 ימי הניסיון שלך'+(a.email?' ('+esc(a.email)+')':'')+' פעילים עד '+fmtDateHe(a.expiry)+' ('+a.daysLeft+' ימים). '+
     (a.pledge?'הבטחת שאם זה יעזור לך תיקח '+intendedPlanText(a.intendedPlan)+'. ':'')+
     'אפשר להפעיל קוד מנוי כבר עכשיו והמנוי ימשיך אחריהם.</div>';
-  else if(a.tier==="pro"&&!a.owner) status='<div class="callout">המנוי של <b>'+esc(a.name)+'</b> פעיל עד '+fmtDateHe(a.expiry)+'. להארכה, מכניסים קוד חדש למטה.</div>';
+  else if(a.tier==="pro"&&!a.owner) status='<div class="callout">המנוי של <b>'+esc(a.name)+'</b>'+(a.email?' ('+esc(a.email)+')':'')+' פעיל עד '+fmtDateHe(a.expiry)+'. להארכה, מכניסים קוד חדש למטה עם אותו משתמש ואותה סיסמה.</div>';
   else if(a.owner) status='<div class="callout">גישת בעלים פעילה במכשיר הזה.</div>';
   else if(a.expiredTrial) status='<div class="callout">'+trialProgressText()+'5 ימי הניסיון נגמרו ואין ניסיון נוסף. '+
     (a.pledge?'הבטחת שאם זה יעזור לך תיקח '+intendedPlanText(a.intendedPlan)+' — עכשיו הזמן לקיים. ':'')+
@@ -2363,21 +2470,27 @@ function openPaywall(feature){
       '<span class="ig-text"><b>לתשלום פנו באינסטגרם</b><span>@top_player267</span></span></a>'+
       '<ol class="pay-steps">'+
       '<li>ל־5 ימי ניסיון חינם נרשמים למעלה עם אימייל וסיסמה, בוחרים איזה מנוי ייקחו אם הניסיון יעזור, ומסמנים את ההבטחה לעשות מנוי אחר כך ולא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים. למנוי לוחצים על כפתור האינסטגרם למעלה — הוא פותח ישר צ׳אט עם ההודעה ״היי רציתי לשלם״ (אם היא לא מופיעה, היא הועתקה ואפשר להדביק) — ושם מקבלים את פרטי התשלום בביט: 30 ₪ לחודש או 220 ₪ לשנה בתשלום חד־פעמי.</li>'+
-      '<li>אחרי התשלום מקבלים בהודעה קוד מנוי אישי שרשום על השם שלך. השם מופיע באפליקציה, אז קוד שעובר לחבר מראה מיד של מי הוא.</li>'+
-      '<li>מכניסים כאן את השם והקוד, והכול נפתח מיד במכשיר הזה.</li>'+
+      '<li>אחרי התשלום מקבלים בהודעה קוד מנוי אישי שרשום על השם והאימייל שלך בלבד. הקוד עובד רק במשתמש הזה — אי אפשר להפעיל אותו במשתמש אחר, עם שם אחר או אימייל אחר.</li>'+
+      '<li>מכניסים כאן את השם, האימייל, הסיסמה של המשתמש והקוד, והכול נפתח מיד.</li>'+
     '</ol></div>'+
     '<h2 class="sec">יש לי קוד אישי</h2><div class="card">'+
+      '<p style="margin:0 0 14px;font-weight:600;line-height:1.6;color:var(--muted)">הקוד עובד רק במשתמש אחד: השם והאימייל שהוא רשום עליהם. אי אפשר להפעיל אותו במשתמש אחר.</p>'+
       '<div class="field"><label for="payName">השם שהקוד רשום עליו</label>'+
       '<input id="payName" type="text" autocomplete="name" placeholder="למשל: דני כהן" value="'+(a.name?esc(a.name):"")+'"></div>'+
+      '<div class="field" style="margin-top:12px"><label for="payEmail">האימייל שהקוד רשום עליו</label>'+
+      '<input id="payEmail" type="email" autocomplete="email" dir="ltr" style="text-align:left" placeholder="name@example.com" value="'+esc(a.email||(store.trialRequest&&store.trialRequest.email)||"")+'"></div>'+
+      '<div class="field" style="margin-top:12px"><label for="payPass">הסיסמה של המשתמש שלך</label>'+
+      '<input id="payPass" type="password" autocomplete="current-password" dir="ltr" style="text-align:left" placeholder="לפחות 6 תווים">'+
+      '<div class="hint">בפעם הראשונה בוחרים סיסמה והקוד ננעל על המשתמש הזה. בכל הפעלה נוספת מכניסים את אותה סיסמה.</div></div>'+
       '<div class="field" style="margin-top:12px"><label for="payCode">הקוד האישי</label>'+
-      '<input id="payCode" type="text" dir="ltr" style="text-align:left;text-transform:uppercase" placeholder="TPY-000000-XXXXXX" autocomplete="off"></div>'+
+      '<input id="payCode" type="text" dir="ltr" style="text-align:left" placeholder="הדבק את הקוד שקיבלת, כמו שהוא" autocomplete="off"></div>'+
       '<p class="q-error" id="payError"></p>'+
       '<button class="btn orange block" onclick="activateCode()">הפעל את המנוי</button>'+
     '</div>'+
   '</div>');
 }
 /* ---------- owner: issue personal codes after Bit payment ---------- */
-var ownerTaps=0, ownerTapT=null, ownerUnlocked=false, lastIssued=null;
+var ownerTaps=0, ownerTapT=null, ownerUnlocked=false, lastIssued=null, ownerKeySession="";
 function ownerTap(){
   ownerTaps++;
   clearTimeout(ownerTapT);
@@ -2386,37 +2499,85 @@ function ownerTap(){
 }
 function openOwnerPin(){
   if(ownerUnlocked){ openOwnerPanel(); return; }
+  var hasPin=!!(store.ownerPinHash||store.ownerPin);
   openScreen('<div class="topbar"><button class="back" onclick="closeScreen()" aria-label="חזרה">›</button><h2>אזור הבעלים</h2></div>'+
   '<div class="wrap"><div class="card" style="margin-top:20px">'+
-    '<div class="field"><label for="ownerPin">קוד הבעלים</label>'+
-    '<input id="ownerPin" type="password" inputmode="numeric" dir="ltr" style="text-align:center;font-size:26px" placeholder="••••"></div>'+
+    '<div class="field"><label for="ownerPin">'+(hasPin?"קוד הבעלים":"בחר קוד כניסה לאזור הבעלים")+'</label>'+
+    '<input id="ownerPin" type="password" inputmode="numeric" dir="ltr" style="text-align:center;font-size:26px" placeholder="••••">'+
+    (hasPin?"":'<div class="hint">זה קוד כניסה למכשיר הזה בלבד. ליצירת קודים ללקוחות צריך גם את המפתח הפרטי של הבעלים, שלא נמצא באתר.</div>')+'</div>'+
     '<p class="q-error" id="ownerError"></p>'+
     '<button class="btn orange block" onclick="checkOwnerPin()">כניסה</button></div></div>');
 }
 function checkOwnerPin(){
   var pin=$("ownerPin").value.trim();
-  if(pin===(store.ownerPin||OWNER_PIN_DEFAULT)){ ownerUnlocked=true; openOwnerPanel(); }
-  else $("ownerError").textContent="קוד לא נכון.";
+  if(pin.length<4){ $("ownerError").textContent="קוד כניסה צריך לפחות 4 ספרות."; return; }
+  function enter(){ ownerUnlocked=true; openOwnerPanel(); }
+  if(!store.ownerPinHash&&!store.ownerPin){
+    passHash("top-player-owner-pin",pin).then(function(h){
+      store.ownerPinHash=h; save(); enter();
+    });
+    return;
+  }
+  if(store.ownerPin&&pin===store.ownerPin){
+    passHash("top-player-owner-pin",pin).then(function(h){
+      store.ownerPinHash=h; store.ownerPin=null; save(); enter();
+    });
+    return;
+  }
+  passHash("top-player-owner-pin",pin).then(function(h){
+    if(h===store.ownerPinHash) enter();
+    else $("ownerError").textContent="קוד לא נכון.";
+  });
+}
+function readOwnerKey(){
+  var el=$("ownerKey"), v=el?el.value.trim():"";
+  return v||ownerKeySession;
 }
 function ownerUnlockDevice(){
-  var prev=store.access||{};
-  store.access={type:"owner",trialUsed:!!prev.trialUsed};
-  save(); toast("גישת בעלים הופעלה במכשיר הזה"); openOwnerPanel();
+  var key=readOwnerKey();
+  if(!key){ toast("צריך להדביק את המפתח הפרטי של הבעלים"); return; }
+  ownerKeyIsValid(key).then(function(valid){
+    if(!valid){ toast("המפתח הפרטי לא נכון"); return; }
+    ownerKeySession=key;
+    var prev=store.access||{};
+    store.access={type:"owner",trialUsed:!!prev.trialUsed};
+    save(); toast("גישת בעלים הופעלה במכשיר הזה"); openOwnerPanel();
+  });
 }
 function issueCode(){
   var name=$("issueName").value.trim().replace(/\s+/g," ");
+  var email=normEmail($("issueEmail")?$("issueEmail").value:"");
   var plan=$("issuePlan").value;
   if(!name){ $("issueError").textContent="צריך שם של מי שמקבל את הקוד. הקוד נרשם על השם הזה."; return; }
-  var made=makePersonalCode(name,plan);
-  var rec={name:name,plan:plan,code:made.code,expiry:made.expiry,created:Date.now()};
-  store.ownerCodes=store.ownerCodes||[];
-  store.ownerCodes.unshift(rec); save();
-  lastIssued=rec; openOwnerPanel();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+    $("issueError").textContent="צריך את האימייל של הלקוח. הקוד נרשם על המשתמש הזה בלבד, ובמשתמש אחר הוא לא יעבוד.";
+    return;
+  }
+  var key=readOwnerKey();
+  if(!key){
+    $("issueError").textContent="צריך להדביק למעלה את המפתח הפרטי של הבעלים. בלי המפתח אי אפשר ליצור קודים, והוא לא נמצא באתר.";
+    return;
+  }
+  ownerKeyIsValid(key).then(function(valid){
+    if(!valid){ $("issueError").textContent="המפתח הפרטי לא נכון, אז לא נוצר קוד."; return; }
+    ownerKeySession=key;
+    return makePersonalCode(name,plan,email,key).then(function(made){
+      var rec={name:name,email:email,plan:plan,code:made.code,expiry:made.expiry,created:Date.now()};
+      store.ownerCodes=store.ownerCodes||[];
+      store.ownerCodes.unshift(rec); save();
+      lastIssued=rec; openOwnerPanel();
+    });
+  }).catch(function(){
+    $("issueError").textContent="משהו השתבש ביצירת הקוד. בדוק את המפתח הפרטי ונסה שוב.";
+  });
 }
 function issuedMessage(rec){
   return "היי "+rec.name+", הקוד האישי שלך ל־Top Player: "+rec.code+"\n"+
-    "נכנסים לאתר, לוחצים על \"יש לי קוד אישי\", מכניסים את השם שלך בדיוק ככה: "+rec.name+" ואת הקוד.\n"+
-    (rec.plan==="T"?"5 ימי הניסיון פעילים עד ":"המנוי פעיל עד ")+fmtDateHe(rec.expiry)+". הקוד אישי ורשום על שמך.";
+    "נכנסים לאתר, לוחצים על \"יש לי קוד אישי\", מכניסים את השם שלך בדיוק ככה: "+rec.name+
+    (rec.email?", את האימייל שלך: "+rec.email:"")+
+    ", בוחרים סיסמה למשתמש שלך (לפחות 6 תווים) ואת הקוד.\n"+
+    (rec.plan==="T"?"5 ימי הניסיון פעילים עד ":"המנוי פעיל עד ")+fmtDateHe(rec.expiry)+
+    ". הקוד עובד רק במשתמש הזה, אי אפשר להפעיל אותו במשתמש אחר.";
 }
 function copyText(text,msg){
   function done(){ toast(msg||"הועתק"); }
@@ -2438,7 +2599,10 @@ function copyOwnerCode(i){
 function changeOwnerPin(){
   var pin=$("newOwnerPin").value.trim();
   if(pin.length<4){ toast("קוד בעלים צריך לפחות 4 ספרות"); return; }
-  store.ownerPin=pin; save(); toast("קוד הבעלים שונה במכשיר הזה"); openOwnerPanel();
+  passHash("top-player-owner-pin",pin).then(function(h){
+    store.ownerPinHash=h; store.ownerPin=null; save();
+    toast("קוד הבעלים שונה במכשיר הזה"); openOwnerPanel();
+  });
 }
 function openOwnerPanel(){
   var a=accessState();
@@ -2446,7 +2610,7 @@ function openOwnerPanel(){
     ? '<h2 class="sec">הקוד החדש ל'+esc(lastIssued.name)+'</h2>'+
       '<div class="code-box">'+esc(lastIssued.code)+'</div>'+
       '<p class="sec-sub" style="margin-top:10px">'+(lastIssued.plan==="Y"?"שנתי 220 ₪":lastIssued.plan==="T"?"5 ימי ניסיון חינם":"חודשי 30 ₪")+
-      ' · פעיל עד '+fmtDateHe(lastIssued.expiry)+'</p>'+
+      ' · פעיל עד '+fmtDateHe(lastIssued.expiry)+(lastIssued.email?' · רק במשתמש '+esc(lastIssued.email):'')+'</p>'+
       '<button class="btn orange block" onclick="copyIssued()">העתק הודעה מוכנה לשליחה ללקוח</button>'
     : "";
   var list=(store.ownerCodes||[]).map(function(rec,i){
@@ -2454,6 +2618,7 @@ function openOwnerPanel(){
     return '<div class="owner-row"><div style="flex:1;min-width:170px"><b>'+esc(rec.name)+'</b> · '+
       (rec.plan==="Y"?"שנתי":rec.plan==="T"?"5 ימי ניסיון":"חודשי")+' · עד '+fmtDateHe(rec.expiry)+
       (active?"":' · <span style="color:var(--bad);font-weight:900">לא פעיל</span>')+
+      (rec.email?'<br>'+esc(rec.email):'')+
       '<br><span class="code">'+esc(rec.code)+'</span></div>'+
       '<button class="chip" onclick="copyOwnerCode('+i+')">העתק הודעה</button></div>';
   }).join("");
@@ -2462,17 +2627,23 @@ function openOwnerPanel(){
     '<div class="card" style="margin-top:18px"><b style="font-size:19px">המכשיר הזה</b>'+
     '<p style="color:var(--muted);font-weight:600;line-height:1.55;margin:6px 0 12px">'+
     (a.owner?"גישת בעלים פעילה — הכול פתוח.":"עוד לא הופעלה כאן גישת בעלים.")+'</p>'+
-    (a.owner?"":'<button class="btn" onclick="ownerUnlockDevice()">פתח לי הכול במכשיר הזה</button>')+'</div>'+
+    '<div class="field"><label for="ownerKey">המפתח הפרטי של הבעלים</label>'+
+    '<input id="ownerKey" type="password" dir="ltr" style="text-align:left" placeholder="הדבק את המפתח הפרטי" value="'+esc(ownerKeySession)+'" autocomplete="off">'+
+    '<div class="hint">המפתח לא נמצא באתר ולא נשמר במכשיר — הוא נשאר רק בזיכרון עד שסוגרים את האתר. בלי המפתח אי אפשר ליצור קודים ללקוחות ואי אפשר לפתוח גישת בעלים.</div></div>'+
+    (a.owner?"":'<button class="btn" style="margin-top:12px" onclick="ownerUnlockDevice()">פתח לי הכול במכשיר הזה</button>')+'</div>'+
     '<h2 class="sec">קוד אישי חדש</h2><div class="card">'+
       '<div class="field"><label for="issueName">שם הלקוח (בדיוק כמו שהוא יכניס)</label>'+
       '<input id="issueName" type="text" placeholder="למשל: דני כהן"></div>'+
+      '<div class="field" style="margin-top:12px"><label for="issueEmail">האימייל של הלקוח (המשתמש שהקוד יעבוד רק בו)</label>'+
+      '<input id="issueEmail" type="email" dir="ltr" style="text-align:left" placeholder="name@example.com"></div>'+
       '<div class="field" style="margin-top:12px"><label for="issuePlan">מה נותנים לו</label>'+
       '<select id="issuePlan"><option value="M">חודשי — 30 ₪ · חודש מהיום</option>'+
       '<option value="Y">שנתי — 220 ₪ חד־פעמי · שנה מהיום</option></select></div>'+
       '<p class="q-error" id="issueError"></p>'+
       '<button class="btn orange block" onclick="issueCode()">צור קוד אישי</button>'+
-      '<p style="color:var(--muted);font-weight:600;line-height:1.55;margin:12px 0 0">הקוד עובד רק עם השם הזה, והשם מופיע באפליקציה של מי שמשתמש בו. '+
-      'אם קוד עבר לחבר, תדע לפי השם — שלח את הקוד לשמוליק והוא יחסום אותו בעדכון הבא.</p>'+
+      '<p style="color:var(--muted);font-weight:600;line-height:1.55;margin:12px 0 0">הקוד נרשם על השם והאימייל האלה בלבד ועובד רק במשתמש הזה. '+
+      'אם ינסו להפעיל אותו במשתמש אחר — שם אחר או אימייל אחר — הוא לא יעבוד. '+
+      'אם קוד בכל זאת עבר לחבר, שלח את הקוד לשמוליק והוא יחסום אותו בעדכון הבא.</p>'+
     '</div>'+issued+
     '<h2 class="sec">קודים שנתתי</h2>'+
     (list?'<div class="card">'+list+'</div>':'<div class="card"><p style="margin:0;font-weight:600">עוד לא נתת קודים מהמכשיר הזה.</p></div>')+
@@ -5633,7 +5804,9 @@ function viewProgress(){
   '</div>';
 }
 function exportData(){
-  var blob=new Blob([JSON.stringify(store,null,2)],{type:"application/json"});
+  var data=JSON.parse(JSON.stringify(store));
+  delete data.ownerPinHash; delete data.ownerPin;
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download="top-player-backup.json"; a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
@@ -5646,14 +5819,17 @@ function importData(input){
     try{
       var s=JSON.parse(r.result);
       if(!s||!Array.isArray(s.sessions)) throw new Error("bad");
-      store=ensureStoreShape(s); free=null; save(); render(); toast("הגיבוי שוחזר");
+      var keepHash=store.ownerPinHash, keepPin=store.ownerPin;
+      store=ensureStoreShape(s);
+      store.ownerPinHash=keepHash; store.ownerPin=keepPin;
+      free=null; save(); render(); toast("הגיבוי שוחזר");
     }catch(e){ toast("הקובץ לא תקין"); }
   };
   r.readAsText(f);
 }
 function resetAll(btn){
-  if(btn.dataset.arm){ var keepAccess=store.access,keepCodes=store.ownerCodes,keepPin=store.ownerPin;
-    store=ensureStoreShape({answers:null,sessions:[],games:[],missionXp:{},dailyXp:{},weeklyDone:{},gameGoal:15,freeDraft:null,access:keepAccess,ownerCodes:keepCodes,ownerPin:keepPin});
+  if(btn.dataset.arm){ var keepAccess=store.access,keepCodes=store.ownerCodes,keepPin=store.ownerPin,keepHash=store.ownerPinHash,keepLocks=store.codeLocks;
+    store=ensureStoreShape({answers:null,sessions:[],games:[],missionXp:{},dailyXp:{},weeklyDone:{},gameGoal:15,freeDraft:null,access:keepAccess,ownerCodes:keepCodes,ownerPin:keepPin,ownerPinHash:keepHash,codeLocks:keepLocks});
     free=null; save(); go("home"); toast("הנתונים אופסו, המנוי נשמר"); }
   else{ btn.dataset.arm="1"; btn.textContent="בטוח? לחץ שוב לאיפוס"; setTimeout(function(){btn.dataset.arm="";btn.textContent="אפס הכול";},3500); }
 }
