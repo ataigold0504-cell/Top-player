@@ -225,6 +225,33 @@ video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-
   display:grid;place-items:center;font-weight:900;font-size:14px}
 .plan-row.done{color:var(--muted);text-decoration:line-through}
 .plan-row .m{margin-inline-start:auto;color:var(--muted);font-size:14px;font-weight:800}
+/* shooting challenges */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border:1px solid var(--line);
+  border-radius:999px;padding:6px;margin:14px 0 6px}
+.seg button{border-radius:999px;background:transparent;color:var(--muted);font-weight:900;font-size:16px;padding:12px 6px}
+.seg button.on{background:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(19,38,94,.25)}
+.chal-card{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px;width:100%;text-align:right;color:var(--ink);box-shadow:var(--shadow)}
+.chal-card:active{background:var(--card2)}
+.chal-card .num{flex:0 0 auto;text-align:center;min-width:62px}
+.chal-card .num b{display:block;font-size:40px;font-weight:900;color:var(--orange);line-height:1;font-family:Archivo,Heebo,sans-serif}
+.chal-card .num span{font-size:12px;color:var(--muted);font-weight:800}
+.chal-card h3{margin:0 0 4px;font-size:20px;font-weight:900}
+.chal-card p{margin:0;color:var(--muted);font-weight:500;line-height:1.45}
+.chal-card .best{margin-top:8px;font-weight:800;color:var(--navy);font-size:14.5px}
+.chal-card .best .rec{color:var(--good)}
+.chal-card .go{flex:0 0 auto;background:var(--orange);color:#fff;font-weight:900;border-radius:999px;padding:10px 18px}
+.now-box{text-align:center;background:#fff1e8;border:1.5px solid rgba(255,90,0,.35);border-radius:18px;padding:14px 16px;margin:14px 0 4px}
+.now-box b{display:block;font-size:24px;font-weight:900;line-height:1.25}
+.now-box span{color:var(--muted);font-weight:700}
+.stats.mini .stat{padding:10px 4px}
+.stats.mini .stat b{font-size:19px}
+.stats.mini .stat span{font-size:11.5px}
+.break-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-weight:700}
+.break-row:last-child{border-bottom:0}
+.break-row span{color:var(--muted)}
+.break-row b{color:var(--navy)}
+.record-badge{display:inline-block;background:var(--good);color:#fff;font-weight:900;border-radius:999px;padding:7px 18px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1310,6 +1337,54 @@ var CHALLENGES = [
   { id: "c-ft25", name: "קו העונשין שלך", desc: "קלע 60 קליעות עונשין", xp: 90, metric: "ftMakes", target: 60 },
   { id: "c-three30", name: "מעבר לקשת", desc: "קלע 80 שלשות", xp: 130, metric: "threeMakes", target: 80 }
 ];
+/* אתגרי קליעה: זורקים, לוחצים קלעתי/החטאתי, האחוזים מחושבים לבד */
+var THREE_ZONES = ["cornerL", "wingL", "top", "wingR", "cornerR"];
+var SHOOT_CHALLENGES = [
+  { id: "ft15", group: "עונשין", name: "15 עונשין", desc: "15 זריקות מהקו, אותה שגרה בדיוק בכל זריקה.", xp: 40, par: 70,
+    segments: [{ zone: "ft", count: 15, label: "קו העונשין" }] },
+  { id: "ft30", group: "עונשין", name: "30 עונשין", desc: "30 זריקות מהקו. הריכוז בזריקה ה־30 כמו בראשונה.", xp: 70, par: 70,
+    segments: [{ zone: "ft", count: 30, label: "קו העונשין" }] },
+  { id: "ft-streak8", group: "עונשין", name: "8 עונשין ברצף", desc: "זורקים עד שמקלעים 8 ברצף. החטאה אחת מאפסת את הרצף.", xp: 90, par: 0, streak: 8,
+    segments: [{ zone: "ft", count: 0, label: "קו העונשין" }] },
+  { id: "three10", group: "שלשות", name: "10 שלשות", desc: "10 שלשות מכל נקודה מעבר לקשת. בחר נקודה במגרש לפני כל זריקה.", xp: 40, par: 35,
+    segments: [{ zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
+  { id: "three25", group: "שלשות", name: "25 שלשות", desc: "25 שלשות מכל נקודה מעבר לקשת. ככה נראה אימון של צלף.", xp: 60, par: 40,
+    segments: [{ zones: THREE_ZONES, count: 25, label: "שלשות", pick: true }] },
+  { id: "three50", group: "שלשות", name: "50 שלשות", desc: "50 שלשות. הידיים יתעייפו, הטכניקה לא.", xp: 100, par: 40,
+    segments: [{ zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] },
+  { id: "three100", group: "שלשות", name: "100 שלשות", desc: "100 שלשות באתגר אחד. האתגר של הצלפים האמיתיים.", xp: 180, par: 40,
+    segments: [{ zones: THREE_ZONES, count: 100, label: "שלשות", pick: true }] },
+  { id: "corners10", group: "שלשות", name: "פינה לפינה: 10", desc: "5 שלשות מהפינה השמאלית, 5 מהימנית.", xp: 50, par: 40,
+    segments: [{ zone: "cornerL", count: 5, label: "פינה שמאל" }, { zone: "cornerR", count: 5, label: "פינה ימין" }] },
+  { id: "corners20", group: "שלשות", name: "פינה לפינה: 20", desc: "10 שלשות מכל פינה. השלשה הכי שווה במשחק.", xp: 80, par: 40,
+    segments: [{ zone: "cornerL", count: 10, label: "פינה שמאל" }, { zone: "cornerR", count: 10, label: "פינה ימין" }] },
+  { id: "arc25", group: "שלשות", name: "סיבוב הקשת: 25", desc: "5 שלשות מכל נקודה: פינה, כנף, למעלה, כנף, פינה.", xp: 80, par: 40,
+    segments: [
+      { zone: "cornerL", count: 5, label: "פינה שמאל" }, { zone: "wingL", count: 5, label: "כנף שמאל" },
+      { zone: "top", count: 5, label: "למעלה" }, { zone: "wingR", count: 5, label: "כנף ימין" },
+      { zone: "cornerR", count: 5, label: "פינה ימין" }] },
+  { id: "three-streak3", group: "שלשות", name: "3 שלשות ברצף", desc: "זורקים שלשות עד שמקלעים 3 ברצף. החטאה מאפסת.", xp: 80, par: 0, streak: 3,
+    segments: [{ zones: THREE_ZONES, count: 0, label: "שלשות", pick: true }] },
+  { id: "mid10", group: "חצי מרחק", name: "10 חצי מרחק", desc: "5 זריקות מחצי מרחק שמאל, 5 מימין.", xp: 40, par: 50,
+    segments: [{ zone: "midL", count: 5, label: "חצי מרחק שמאל" }, { zone: "midR", count: 5, label: "חצי מרחק ימין" }] },
+  { id: "mid20", group: "חצי מרחק", name: "20 חצי מרחק", desc: "10 זריקות מכל צד. רואים בדיוק איזה צד חזק יותר.", xp: 70, par: 50,
+    segments: [{ zone: "midL", count: 10, label: "חצי מרחק שמאל" }, { zone: "midR", count: 10, label: "חצי מרחק ימין" }] },
+  { id: "mid50", group: "חצי מרחק", name: "50 חצי מרחק", desc: "25 זריקות מכל צד. מבחן אמיתי לקליעה מחצי מרחק.", xp: 130, par: 50,
+    segments: [{ zone: "midL", count: 25, label: "חצי מרחק שמאל" }, { zone: "midR", count: 25, label: "חצי מרחק ימין" }] },
+  { id: "mixed30", group: "עוד אתגרים", name: "אתגר מעורב: 30", desc: "10 עונשין, 10 חצי מרחק (5 מכל צד) ו־10 שלשות.", xp: 90, par: 50,
+    segments: [
+      { zone: "ft", count: 10, label: "קו העונשין" },
+      { zone: "midL", count: 5, label: "חצי מרחק שמאל" }, { zone: "midR", count: 5, label: "חצי מרחק ימין" },
+      { zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
+  { id: "layup20", group: "עוד אתגרים", name: "20 סיומים מתחת לסל", desc: "10 סיומים ביד ימין, 10 ביד שמאל. במהירות מלאה.", xp: 50, par: 80,
+    segments: [{ zone: "paint", count: 10, label: "סיום ביד ימין" }, { zone: "paint", count: 10, label: "סיום ביד שמאל" }] },
+  { id: "mixed100", group: "עוד אתגרים", name: "אתגר ה־100 המעורב", desc: "25 עונשין, 25 חצי מרחק (13 שמאל, 12 ימין) ו־50 שלשות.", xp: 200, par: 50,
+    segments: [
+      { zone: "ft", count: 25, label: "קו העונשין" },
+      { zone: "midL", count: 13, label: "חצי מרחק שמאל" }, { zone: "midR", count: 12, label: "חצי מרחק ימין" },
+      { zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] }
+];
+var SHOOT_GROUPS = ["עונשין", "שלשות", "חצי מרחק", "עוד אתגרים"];
 var DAILY_MISSIONS = [
   { key: "shots150", label: "זרוק 150 זריקות היום", metric: "shotsToday", target: 150, xp: 50 },
   { key: "makes60", label: "קלע 60 סלים היום", metric: "makesToday", target: 60, xp: 50 },
@@ -1766,6 +1841,7 @@ function metrics(){
 function totalXp(m){
   m=m||metrics();
   var xp=store.sessions.length*25 + m.totalMakes*2;
+  store.sessions.forEach(function(s){ xp+=s.xpBonus||0; });
   CHALLENGES.forEach(function(c){ if((m[c.metric]||0)>=c.target) xp+=c.xp; });
   Object.keys(store.missionXp||{}).forEach(function(k){ xp+=store.missionXp[k]; });
   return xp;
@@ -1821,7 +1897,7 @@ function render(){
   if(tab==="home") $("app").innerHTML=viewHome();
   else if(tab==="drills") $("app").innerHTML=viewDrills();
   else if(tab==="workouts") $("app").innerHTML=viewWorkouts();
-  else if(tab==="shooting"){ $("app").innerHTML=viewShooting(); startFreeTimer(); }
+  else if(tab==="shooting"){ $("app").innerHTML=viewShooting(); if(shootingMode==="free") startFreeTimer(); }
   else if(tab==="progress") $("app").innerHTML=viewProgress();
   else if(tab==="coach"){ $("app").innerHTML=viewCoach(); scrollChat(); }
 }
@@ -1834,8 +1910,9 @@ function drillCard(d){
     '<h3>'+esc(d.name)+'</h3><p>'+esc(d.hook)+'</p>'+
     '<div class="foot"><span>'+d.minutes+' דקות</span><span>יעד: <b>'+d.target+' '+esc(d.unit)+'</b></span></div></button>';
 }
-function courtHtml(zonesMap, selected, onClick, showAll){
-  var list = showAll ? ZONES : ZONES.filter(function(z){ return (zonesMap&&zonesMap[z.id]) || z.id===selected; });
+function courtHtml(zonesMap, selected, onClick, showAll, allowed){
+  var list = allowed ? ZONES.filter(function(z){ return allowed.indexOf(z.id)>=0; })
+    : showAll ? ZONES : ZONES.filter(function(z){ return (zonesMap&&zonesMap[z.id]) || z.id===selected; });
   if(!list.length) list=ZONES;
   var dots=list.map(function(z){
     var st=zonesMap&&zonesMap[z.id];
@@ -1904,7 +1981,15 @@ function viewHome(){
     '<button class="coach-card" onclick="go(\'coach\')"><span class="face" aria-hidden="true">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.5 5.5c4 3.5 4 9.5 0 13M18.5 5.5c-4 3.5-4 9.5 0 13"/></svg></span>'+
       '<span><h3>שאל את המאמן</h3><p>ספר לו מה מפריע לך במשחק. הוא ישאל אותך ויתאים לך תרגילים למה שענית.</p></span>'+
-      '<span class="go">דבר איתו</span></button>';
+      '<span class="go">דבר איתו</span></button>'+
+    '<div class="card" style="margin-top:14px"><b style="font-size:20px;font-weight:900">אתגרי קליעה</b>'+
+      '<div style="color:var(--muted);font-weight:600;margin:4px 0 12px;line-height:1.5">15 עונשין, 25 שלשות, 50 חצי מרחק ועוד. לוחצים קלעתי או החטאתי, והאחוזים מחושבים לבד.</div>'+
+      '<div class="chips" style="padding-bottom:0">'+
+        '<button class="chip" onclick="startChallenge(\'ft15\')">15 עונשין</button>'+
+        '<button class="chip" onclick="startChallenge(\'three25\')">25 שלשות</button>'+
+        '<button class="chip" onclick="startChallenge(\'mid20\')">20 חצי מרחק</button>'+
+        '<button class="chip" onclick="goChallenges()">כל האתגרים</button>'+
+      '</div></div>';
   if(plan){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     html+='<h2 class="sec">התוכנית שלי</h2><p class="sec-sub">'+plan.length+' תרגילים · כ-'+mins+' דקות'+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+' · ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
@@ -2164,10 +2249,25 @@ function ensureFree(){
   return free;
 }
 function saveFreeDraft(){ store.freeDraft=free; save(); }
+var shootingMode="free";
+function setShootingMode(mode){
+  shootingMode=mode;
+  if(mode==="free"&&free) free.start=Date.now()-(free.elapsed||0)*1000;
+  render(); window.scrollTo(0,0);
+}
+function goChallenges(){ shootingMode="challenges"; go("shooting"); }
+function shootingSeg(){
+  return '<div class="wrap"><h2 class="sec" style="margin-top:22px">קליעה</h2>'+
+    '<div class="seg" role="tablist">'+
+      '<button class="'+(shootingMode==="free"?"on":"")+'" onclick="setShootingMode(\'free\')">מעקב חופשי</button>'+
+      '<button class="'+(shootingMode==="challenges"?"on":"")+'" onclick="setShootingMode(\'challenges\')">אתגרי קליעה</button>'+
+    '</div>';
+}
 function viewShooting(){
+  if(shootingMode==="challenges") return shootingSeg()+viewChallenges()+'</div>';
   ensureFree();
   var pct=free.attempts?Math.round(free.makes/free.attempts*100):0;
-  return '<div class="wrap"><h2 class="sec" style="margin-top:22px">מעקב קליעות</h2>'+
+  return shootingSeg()+
     '<p class="sec-sub">זורקים, לוחצים, והמפה נבנית. הכול נשמר במכשיר.</p>'+
     '<div class="timer" id="freeTimer">'+fmtTime(free.elapsed||0)+'</div>'+
     '<div class="big-num">'+free.makes+'<small>/'+free.attempts+'</small></div>'+
@@ -2221,6 +2321,231 @@ function saveFree(){
   toast("אימון הקליעות נשמר");
   go("progress");
 }
+/* ---------- shooting challenges ---------- */
+function chalDef(id){ return SHOOT_CHALLENGES.filter(function(c){return c.id===id;})[0]; }
+function chalTotal(def){ return def.segments.reduce(function(a,s){return a+s.count;},0); }
+function chalPct(m,a){ return a?Math.round(m/a*100):0; }
+function challengeRuns(id){
+  return store.sessions.filter(function(s){ return s.challengeId===id && !s.partial; });
+}
+function challengeBest(id){
+  var def=chalDef(id), runs=challengeRuns(id);
+  if(!runs.length) return null;
+  var best=runs[0];
+  runs.forEach(function(r){
+    if(def&&def.streak){ if(r.attempts<best.attempts) best=r; }
+    else if(chalPct(r.makes,r.attempts)>chalPct(best.makes,best.attempts) ||
+      (chalPct(r.makes,r.attempts)===chalPct(best.makes,best.attempts)&&r.makes>best.makes)) best=r;
+  });
+  return best;
+}
+function chalBestText(def){
+  var best=challengeBest(def.id), runs=challengeRuns(def.id).length;
+  if(!best) return def.par?'עוד לא ניסית · רף טוב: '+def.par+'%':'עוד לא ניסית';
+  var pct=chalPct(best.makes,best.attempts);
+  var main=def.streak
+    ? 'שיא: '+def.streak+' ברצף ב־'+best.attempts+' זריקות · '+pct+'%'
+    : 'שיא: '+best.makes+'/'+best.attempts+' · '+pct+'%';
+  return main+' · הושלם '+(runs===1?'פעם אחת':runs+' פעמים');
+}
+function viewChallenges(){
+  var html='<p class="sec-sub">בחר אתגר, זרוק ולחץ קלעתי או החטאתי אחרי כל זריקה. האחוזים, הצדדים והשיא האישי מחושבים לבד.</p>';
+  SHOOT_GROUPS.forEach(function(group){
+    html+='<h2 class="sec">'+esc(group)+'</h2><div class="grid">'+
+      SHOOT_CHALLENGES.filter(function(c){return c.group===group;}).map(function(def){
+        var total=chalTotal(def);
+        return '<button class="chal-card" onclick="startChallenge(\''+def.id+'\')">'+
+          '<span class="num"><b>'+(def.streak?def.streak:total)+'</b><span>'+(def.streak?'ברצף':'זריקות')+'</span></span>'+
+          '<span style="flex:1;min-width:0"><h3>'+esc(def.name)+'</h3><p>'+esc(def.desc)+'</p>'+
+          '<span class="best" style="display:block"><span class="rec">'+esc(chalBestText(def))+'</span> · +'+def.xp+' XP</span></span>'+
+          '<span class="go">התחל</span></button>';
+      }).join("")+'</div>';
+  });
+  return html;
+}
+var chal=null;
+function chalPlan(def){
+  var plan=[];
+  def.segments.forEach(function(seg,si){
+    for(var i=0;i<seg.count;i++){
+      plan.push({zone:seg.zone||"top",label:seg.label,pick:seg.pick?seg.zones:null,
+        segIndex:si,segCount:seg.count,posInSeg:i+1});
+    }
+  });
+  return plan;
+}
+function startChallenge(id){
+  var def=chalDef(id); if(!def) return;
+  chal={def:def,plan:chalPlan(def),makes:0,attempts:0,streak:0,bestStreak:0,
+    zones:{},history:[],zone:"top",start:Date.now(),elapsed:0,quitArm:0};
+  renderChallenge();
+  stopSessionTimer();
+  sessTimer=setInterval(function(){
+    if(!chal){ stopSessionTimer(); return; }
+    chal.elapsed=Math.floor((Date.now()-chal.start)/1000);
+    var el=$("chalTimer"); if(el) el.textContent=fmtTime(chal.elapsed);
+  },500);
+}
+function chalCurrent(){
+  if(chal.def.streak){
+    var seg=chal.def.segments[0];
+    return {zone:seg.zone||chal.zone,label:seg.label,pick:seg.pick?seg.zones:null,
+      segIndex:0,segCount:0,posInSeg:chal.attempts+1};
+  }
+  return chal.plan[chal.attempts]||null;
+}
+function chalSegStats(){
+  return chal.def.segments.map(function(seg,si){
+    var m=0,a=0;
+    chal.history.forEach(function(h){ if(h.segIndex===si){ a++; if(h.made) m++; } });
+    return {label:seg.label,m:m,a:a,count:seg.count};
+  });
+}
+function renderChallenge(){
+  var def=chal.def, cur=chalCurrent(); if(!cur) return;
+  var total=chalTotal(def), pct=chalPct(chal.makes,chal.attempts);
+  var allowed=[];
+  def.segments.forEach(function(seg){
+    (seg.zones||[seg.zone]).forEach(function(z){ if(allowed.indexOf(z)<0) allowed.push(z); });
+  });
+  var selected=cur.pick?chal.zone:cur.zone;
+  var nowSub, nowTitle;
+  if(def.streak){
+    nowTitle=cur.pick?'עכשיו: '+zoneById(chal.zone).label:'עכשיו: '+cur.label;
+    nowSub='המטרה: '+def.streak+' ברצף · הרצף הנוכחי: '+chal.streak+
+      (cur.pick?' · אפשר להחליף נקודה במגרש':'');
+  } else if(cur.pick){
+    nowTitle='עכשיו: שלשה מ'+zoneById(chal.zone).label.replace("שלשה ","");
+    nowSub='זריקה '+(chal.attempts+1)+' מתוך '+total+' · אפשר להחליף נקודה במגרש';
+  } else {
+    nowTitle='עכשיו: '+cur.label;
+    nowSub='זריקה '+cur.posInSeg+' מתוך '+cur.segCount+' בחלק הזה · נשארו '+(total-chal.attempts)+' באתגר';
+  }
+  var segStats=chalSegStats();
+  var body='<div class="topbar"><button class="back" onclick="quitChallenge()" aria-label="יציאה">✕</button>'+
+    '<h2>אתגר: '+esc(def.name)+'</h2><span class="tag">+'+def.xp+' XP</span></div>'+
+    '<div class="wrap">'+
+    '<div class="now-box"><b>'+esc(nowTitle)+'</b><span>'+esc(nowSub)+'</span></div>'+
+    '<div class="timer" id="chalTimer" style="margin-top:10px">'+fmtTime(chal.elapsed)+'</div>';
+  if(def.streak){
+    body+='<div class="big-num">'+chal.streak+'<small>/'+def.streak+'</small></div>'+
+      '<div class="pct">'+chal.makes+'/'+chal.attempts+' · '+pct+'%</div>'+
+      '<div class="bar" style="margin:10px 0 4px"><i style="width:'+Math.min(100,chal.streak/def.streak*100)+'%"></i></div>';
+  } else {
+    body+='<div class="big-num">'+chal.makes+'<small>/'+chal.attempts+'</small></div>'+
+      '<div class="pct">'+pct+'% · נשארו '+(total-chal.attempts)+' זריקות</div>'+
+      '<div class="bar" style="margin:10px 0 4px"><i style="width:'+Math.min(100,chal.attempts/total*100)+'%"></i></div>';
+  }
+  body+='<div class="streak-fire">'+(chal.streak>=3&&!def.streak?"🔥 "+chal.streak+" ברצף":"")+'</div>';
+  if(def.segments.length>1){
+    body+='<div class="stats mini" style="grid-template-columns:repeat('+Math.min(4,segStats.length)+',1fr);margin:8px 0">'+
+      segStats.map(function(s){
+        return '<div class="stat"><b>'+(s.a?s.m+"/"+s.a+" · "+chalPct(s.m,s.a)+"%":"—")+'</b><span>'+esc(s.label)+'</span></div>';
+      }).join("")+'</div>';
+  }
+  body+=courtHtml(chal.zones,selected,cur.pick?"pickChalZone":null,false,allowed)+
+    '<div class="shot-btns"><button class="made" onclick="chalShot(true)">קלעתי</button>'+
+    '<button class="missed" onclick="chalShot(false)">החטאתי</button></div>'+
+    '<button class="undo" onclick="undoChal()">בטל זריקה אחרונה</button>'+
+    (chal.attempts?'<button class="btn ghost block" style="margin-top:8px" onclick="finishChallenge(true)">סיים ושמור עכשיו</button>':"")+
+    '</div>';
+  openScreen(body);
+}
+function pickChalZone(z){
+  var cur=chalCurrent();
+  if(cur&&cur.pick&&cur.pick.indexOf(z)>=0){ chal.zone=z; renderChallenge(); }
+}
+function chalShot(made){
+  var cur=chalCurrent(); if(!cur) return;
+  var zone=cur.pick?chal.zone:cur.zone;
+  chal.attempts++;
+  if(made){ chal.makes++; chal.streak++; chal.bestStreak=Math.max(chal.bestStreak,chal.streak); }
+  else chal.streak=0;
+  var z=chal.zones[zone]=chal.zones[zone]||{m:0,a:0};
+  z.a++; if(made) z.m++;
+  chal.history.push({zone:zone,made:made,label:cur.label,segIndex:cur.segIndex});
+  if(navigator.vibrate) navigator.vibrate(made?30:10);
+  var done=chal.def.streak ? chal.streak>=chal.def.streak : chal.attempts>=chalTotal(chal.def);
+  if(done) finishChallenge(false);
+  else renderChallenge();
+}
+function undoChal(){
+  var last=chal.history.pop(); if(!last) return;
+  chal.attempts--; if(last.made) chal.makes--;
+  var z=chal.zones[last.zone]; if(z){ z.a--; if(last.made) z.m--; }
+  chal.streak=0;
+  for(var i=chal.history.length-1;i>=0;i--){ if(chal.history[i].made) chal.streak++; else break; }
+  renderChallenge();
+}
+function quitChallenge(){
+  if(chal&&chal.attempts&&Date.now()-chal.quitArm>3500){
+    chal.quitArm=Date.now();
+    toast("לחץ שוב על ✕ ליציאה בלי לשמור");
+    return;
+  }
+  stopSessionTimer(); chal=null; closeScreen(); render();
+}
+function finishChallenge(partial){
+  var def=chal.def;
+  var prevBest=partial?null:challengeBest(def.id);
+  var pct=chalPct(chal.makes,chal.attempts);
+  var xpBonus=partial?0:def.xp;
+  var rec={id:Date.now()+"-chal",date:new Date().toISOString(),
+    drillId:"challenge-"+def.id,name:"אתגר: "+def.name,cat:"shooting",kind:"shots",
+    makes:chal.makes,attempts:chal.attempts,reps:0,bestStreak:chal.bestStreak,
+    seconds:chal.elapsed,zones:chal.zones,workoutId:null,
+    challengeId:def.id,partial:!!partial,xpBonus:xpBonus,
+    breakdown:chalSegStats()};
+  store.sessions.push(rec); save(); checkMission();
+  stopSessionTimer();
+  var isRecord=false;
+  if(!partial){
+    if(!prevBest) isRecord=challengeRuns(def.id).length>0;
+    else if(def.streak) isRecord=chal.attempts<prevBest.attempts;
+    else isRecord=pct>chalPct(prevBest.makes,prevBest.attempts)||
+      (pct===chalPct(prevBest.makes,prevBest.attempts)&&chal.makes>prevBest.makes);
+  }
+  var xpEarned=25+chal.makes*2+xpBonus;
+  var grade;
+  if(partial) grade="נשמר באמצע. בפעם הבאה עד הסוף.";
+  else if(def.streak) grade="הגעת ל־"+def.streak+" ברצף ב־"+chal.attempts+" זריקות.";
+  else if(pct>=def.par+20) grade="רמה של צלף. הרבה מעל הרף.";
+  else if(pct>=def.par) grade="עברת את הרף של "+def.par+"%. חזק.";
+  else if(pct>=def.par-15) grade="קרוב לרף של "+def.par+"%. עוד ניסיון אחד.";
+  else grade="הרף הוא "+def.par+"%. האתגר הזה מחכה לניסיון הבא שלך.";
+  var zoneRows=Object.keys(chal.zones).filter(function(zid){return chal.zones[zid].a>0;});
+  var breakdownHtml="";
+  if(def.segments.length>1){
+    breakdownHtml+='<div class="card" style="text-align:right;margin-top:14px"><b style="font-size:17px">פירוט לפי חלקים</b>'+
+      rec.breakdown.map(function(s){
+        return '<div class="break-row"><span>'+esc(s.label)+'</span><b>'+s.m+"/"+s.a+" · "+chalPct(s.m,s.a)+'%</b></div>';
+      }).join("")+'</div>';
+  } else if(zoneRows.length>1){
+    breakdownHtml+='<div class="card" style="text-align:right;margin-top:14px"><b style="font-size:17px">פירוט לפי נקודות</b>'+
+      zoneRows.map(function(zid){
+        var s=chal.zones[zid];
+        return '<div class="break-row"><span>'+esc(zoneById(zid).label)+'</span><b>'+s.m+"/"+s.a+" · "+chalPct(s.m,s.a)+'%</b></div>';
+      }).join("")+'</div>';
+  }
+  var defId=def.id;
+  chal=null;
+  openScreen('<div class="wrap" style="padding-top:44px;text-align:center">'+
+    (isRecord?'<span class="record-badge">שיא אישי חדש</span>':'<div style="font-size:56px">🏀</div>')+
+    '<h2 class="sec" style="margin-top:12px">'+(partial?"האתגר נשמר":"האתגר הושלם")+': '+esc(def.name)+'</h2>'+
+    '<p class="sec-sub">'+esc(grade)+'</p>'+
+    '<div class="big-num" style="font-size:clamp(64px,20vw,104px)">'+pct+'<small>%</small></div>'+
+    '<div class="stats" style="grid-template-columns:repeat(3,1fr)">'+
+      '<div class="stat"><b>'+rec.makes+"/"+rec.attempts+'</b><span>קליעות</span></div>'+
+      '<div class="stat"><b>'+rec.bestStreak+'</b><span>רצף הכי ארוך</span></div>'+
+      '<div class="stat"><b>+'+xpEarned+'</b><span>XP</span></div></div>'+
+    breakdownHtml+
+    '<button class="btn orange block" style="margin-top:20px" onclick="startChallenge(\''+defId+'\')">עוד פעם</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="goChallenges()">אתגר אחר</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'progress\')">לראות התקדמות ושיאים</button>'+
+  '</div>');
+  if(navigator.vibrate) navigator.vibrate([40,60,40]);
+}
+
 /* camera */
 var camStream=null;
 function openCamera(){
@@ -3177,7 +3502,16 @@ function viewProgress(){
     }).join("")+'</div></div>'+
     '<h2 class="sec">מפת הקליעות שלי</h2><p class="sec-sub">ירוק זה חם, אדום צריך עבודה.</p>'+
     courtHtml(zonesAgg,null,null,true)+
-    '<h2 class="sec">אתגרים</h2><div class="card">'+
+    '<h2 class="sec">שיאי אתגרי קליעה</h2>'+
+    (SHOOT_CHALLENGES.some(function(def){return challengeBest(def.id);})
+      ? '<div class="card">'+SHOOT_CHALLENGES.filter(function(def){return challengeBest(def.id);}).map(function(def){
+          return '<div class="break-row"><span><b style="color:var(--ink)">'+esc(def.name)+'</b><br>'+esc(chalBestText(def))+'</span>'+
+            '<button class="chip" onclick="startChallenge(\''+def.id+'\')">נסה שוב</button></div>';
+        }).join("")+'</div>'
+      : '<div class="card"><p style="margin:0 0 12px;font-weight:600">עוד לא השלמת אתגר קליעה. מתחילים מ־15 עונשין?</p>'+
+        '<button class="btn" onclick="startChallenge(\'ft15\')">התחל 15 עונשין</button> '+
+        '<button class="btn ghost" onclick="goChallenges()">כל האתגרים</button></div>')+
+    '<h2 class="sec">הישגים</h2><div class="card">'+
     CHALLENGES.map(function(c){
       var v=m[c.metric]||0, done=v>=c.target;
       var p=Math.min(100,Math.round(v/c.target*100));
