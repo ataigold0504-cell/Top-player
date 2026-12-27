@@ -1403,6 +1403,8 @@ var SHOOT_CHALLENGES = [
     segments: [{ zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
   { id: "three25", group: "שלשות", name: "25 שלשות", desc: "25 שלשות מכל נקודה מעבר לקשת. ככה נראה אימון של צלף.", xp: 60, par: 40,
     segments: [{ zones: THREE_ZONES, count: 25, label: "שלשות", pick: true }] },
+  { id: "three30", group: "שלשות", name: "30 שלשות", desc: "30 שלשות מכל נקודה מעבר לקשת. נפח אמיתי, בלי להגזים.", xp: 80, par: 40,
+    segments: [{ zones: THREE_ZONES, count: 30, label: "שלשות", pick: true }] },
   { id: "three50", group: "שלשות", name: "50 שלשות", desc: "50 שלשות. הידיים יתעייפו, הטכניקה לא.", xp: 100, par: 40,
     segments: [{ zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] },
   { id: "three100", group: "שלשות", name: "100 שלשות", desc: "100 שלשות באתגר אחד. האתגר של הצלפים האמיתיים.", xp: 180, par: 40,
@@ -1415,6 +1417,8 @@ var SHOOT_CHALLENGES = [
     segments: [{ zone: "cornerL", count: 15, label: "פינה שמאל" }, { zone: "cornerR", count: 15, label: "פינה ימין" }] },
   { id: "three40", group: "שלשות", name: "40 שלשות", desc: "40 שלשות מכל נקודה מעבר לקשת. נפח של צלף, לא חימום.", xp: 90, par: 40,
     segments: [{ zones: THREE_ZONES, count: 40, label: "שלשות", pick: true }] },
+  { id: "wings30", group: "שלשות", name: "כנף לכנף: 30", desc: "15 שלשות מהכנף השמאלית, 15 מהימנית. הזריקה של המשחק.", xp: 80, par: 40,
+    segments: [{ zone: "wingL", count: 15, label: "כנף שמאל" }, { zone: "wingR", count: 15, label: "כנף ימין" }] },
   { id: "arc25", group: "שלשות", name: "סיבוב הקשת: 25", desc: "5 שלשות מכל נקודה: פינה, כנף, למעלה, כנף, פינה.", xp: 80, par: 40,
     segments: [
       { zone: "cornerL", count: 5, label: "פינה שמאל" }, { zone: "wingL", count: 5, label: "כנף שמאל" },
@@ -1425,6 +1429,11 @@ var SHOOT_CHALLENGES = [
       { zone: "cornerL", count: 10, label: "פינה שמאל" }, { zone: "wingL", count: 10, label: "כנף שמאל" },
       { zone: "top", count: 10, label: "למעלה" }, { zone: "wingR", count: 10, label: "כנף ימין" },
       { zone: "cornerR", count: 10, label: "פינה ימין" }] },
+  { id: "arc30", group: "שלשות", name: "סיבוב הקשת: 30", desc: "6 שלשות מכל נקודה: פינה, כנף, למעלה, כנף, פינה.", xp: 90, par: 40,
+    segments: [
+      { zone: "cornerL", count: 6, label: "פינה שמאל" }, { zone: "wingL", count: 6, label: "כנף שמאל" },
+      { zone: "top", count: 6, label: "למעלה" }, { zone: "wingR", count: 6, label: "כנף ימין" },
+      { zone: "cornerR", count: 6, label: "פינה ימין" }] },
   { id: "three-streak3", group: "שלשות", name: "3 שלשות ברצף", desc: "זורקים שלשות עד שמקלעים 3 ברצף. החטאה מאפסת.", xp: 80, par: 0, streak: 3,
     segments: [{ zones: THREE_ZONES, count: 0, label: "שלשות", pick: true }] },
   { id: "three-streak5", group: "שלשות", name: "5 שלשות ברצף", desc: "זורקים שלשות עד שמקלעים 5 ברצף. החטאה מאפסת. יד חמה או כלום.", xp: 120, par: 0, streak: 5,
@@ -1433,6 +1442,8 @@ var SHOOT_CHALLENGES = [
     segments: [{ zone: "midL", count: 5, label: "חצי מרחק שמאל" }, { zone: "midR", count: 5, label: "חצי מרחק ימין" }] },
   { id: "mid20", group: "חצי מרחק", name: "20 חצי מרחק", desc: "10 זריקות מכל צד. רואים בדיוק איזה צד חזק יותר.", xp: 70, par: 50,
     segments: [{ zone: "midL", count: 10, label: "חצי מרחק שמאל" }, { zone: "midR", count: 10, label: "חצי מרחק ימין" }] },
+  { id: "mid30", group: "חצי מרחק", name: "30 חצי מרחק", desc: "15 זריקות מכל צד. שני הצדדים נבחנים, אין צד חלש שמתחבא.", xp: 90, par: 50,
+    segments: [{ zone: "midL", count: 15, label: "חצי מרחק שמאל" }, { zone: "midR", count: 15, label: "חצי מרחק ימין" }] },
   { id: "mid40", group: "חצי מרחק", name: "40 חצי מרחק", desc: "20 זריקות מכל צד. שני הצדדים נבחנים, אין צד חלש שמתחבא.", xp: 110, par: 55,
     segments: [{ zone: "midL", count: 20, label: "חצי מרחק שמאל" }, { zone: "midR", count: 20, label: "חצי מרחק ימין" }] },
   { id: "mid50", group: "חצי מרחק", name: "50 חצי מרחק", desc: "25 זריקות מכל צד. מבחן אמיתי לקליעה מחצי מרחק.", xp: 130, par: 50,
@@ -1444,6 +1455,8 @@ var SHOOT_CHALLENGES = [
       { zones: THREE_ZONES, count: 10, label: "שלשות", pick: true }] },
   { id: "layup20", group: "עוד אתגרים", name: "20 סיומים מתחת לסל", desc: "10 סיומים ביד ימין, 10 ביד שמאל. במהירות מלאה.", xp: 50, par: 80,
     segments: [{ zone: "paint", count: 10, label: "סיום ביד ימין" }, { zone: "paint", count: 10, label: "סיום ביד שמאל" }] },
+  { id: "layup30", group: "עוד אתגרים", name: "30 סיומים מתחת לסל", desc: "15 סיומים ביד ימין, 15 ביד שמאל. במהירות מלאה.", xp: 70, par: 85,
+    segments: [{ zone: "paint", count: 15, label: "סיום ביד ימין" }, { zone: "paint", count: 15, label: "סיום ביד שמאל" }] },
   { id: "layup40", group: "עוד אתגרים", name: "40 סיומים מתחת לסל", desc: "20 סיומים ביד ימין, 20 ביד שמאל. במהירות מלאה, גם כשהרגליים צורחות.", xp: 90, par: 85,
     segments: [{ zone: "paint", count: 20, label: "סיום ביד ימין" }, { zone: "paint", count: 20, label: "סיום ביד שמאל" }] },
   { id: "mixed60", group: "עוד אתגרים", name: "אתגר מעורב: 60", desc: "20 עונשין, 20 חצי מרחק (10 מכל צד) ו־20 שלשות. אימון קליעה שלם באתגר אחד.", xp: 150, par: 50,
@@ -1455,12 +1468,29 @@ var SHOOT_CHALLENGES = [
     segments: [
       { zone: "ft", count: 25, label: "קו העונשין" },
       { zone: "midL", count: 13, label: "חצי מרחק שמאל" }, { zone: "midR", count: 12, label: "חצי מרחק ימין" },
-      { zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] }
+      { zones: THREE_ZONES, count: 50, label: "שלשות", pick: true }] },
+  { id: "mid-ft30", group: "עוד אתגרים", name: "חצי מרחק ועונשין: 30", desc: "20 חצי מרחק (10 מכל צד) ו־10 עונשין.", xp: 90, par: 55,
+    segments: [
+      { zone: "midL", count: 10, label: "חצי מרחק שמאל" }, { zone: "midR", count: 10, label: "חצי מרחק ימין" },
+      { zone: "ft", count: 10, label: "קו העונשין" }] },
+  { id: "ft-three30", group: "עוד אתגרים", name: "עונשין ושלשות: 30", desc: "15 עונשין ו־15 שלשות. מהקו אל הקשת.", xp: 90, par: 50,
+    segments: [
+      { zone: "ft", count: 15, label: "קו העונשין" },
+      { zones: THREE_ZONES, count: 15, label: "שלשות", pick: true }] },
+  { id: "mid-three30", group: "עוד אתגרים", name: "חצי מרחק ושלשות: 30", desc: "10 חצי מרחק (5 מכל צד) ו־20 שלשות.", xp: 90, par: 45,
+    segments: [
+      { zone: "midL", count: 5, label: "חצי מרחק שמאל" }, { zone: "midR", count: 5, label: "חצי מרחק ימין" },
+      { zones: THREE_ZONES, count: 20, label: "שלשות", pick: true }] },
+  { id: "layup-ft30", group: "עוד אתגרים", name: "סיומים ועונשין: 30", desc: "10 סיומים מתחת לסל (5 בכל יד) ו־20 עונשין.", xp: 80, par: 70,
+    segments: [
+      { zone: "paint", count: 5, label: "סיום ביד ימין" }, { zone: "paint", count: 5, label: "סיום ביד שמאל" },
+      { zone: "ft", count: 20, label: "קו העונשין" }] }
 ];
 var SHOOT_GROUPS = ["עונשין", "שלשות", "חצי מרחק", "עוד אתגרים"];
-/* האתגר היומי: אתגר אחד לכל יום, מתחלף בחצות, זהה לכל מי שנכנס באותו יום */
-var DAILY_POOL = ["ft40", "three50", "mid50", "corners30", "mixed60", "ft-streak10",
-  "three40", "arc50", "layup40", "mid40", "three-streak5", "ft50"];
+/* האתגר היומי: אתגר אחד לכל יום, מתחלף בחצות, זהה לכל מי שנכנס באותו יום.
+   כל אתגר יומי הוא בדיוק 30 זריקות — לא 10, לא 40. */
+var DAILY_POOL = ["ft30", "three30", "mid-ft30", "corners30", "mixed30", "ft-three30",
+  "wings30", "arc30", "layup30", "mid30", "mid-three30", "layup-ft30"];
 var DAILY_MISSIONS = [
   { key: "shots150", label: "זרוק 150 זריקות היום", metric: "shotsToday", target: 150, xp: 50 },
   { key: "makes60", label: "קלע 60 סלים היום", metric: "makesToday", target: 60, xp: 50 },
