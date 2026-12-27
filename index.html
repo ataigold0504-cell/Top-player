@@ -148,9 +148,19 @@ ul.plain{padding-inline-start:20px;line-height:1.65;font-weight:500;margin:8px 0
 .made{background:var(--orange);color:#fff;box-shadow:0 10px 24px rgba(255,90,0,.3)}
 .missed{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:var(--shadow)}
 .undo{width:100%;background:none;color:var(--muted);font-weight:800;font-size:16px}
-.rep-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
-.rep-btns button{border-radius:18px;padding:20px 6px;font-size:22px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:var(--shadow)}
-.rep-btns button.main{background:var(--orange);color:#fff;border-color:var(--orange)}
+.phase-card{border-radius:24px;padding:22px 16px;text-align:center;margin:16px 0;background:#fff;border:1.5px solid var(--line);box-shadow:var(--shadow)}
+.phase-card.work{background:var(--navy);color:#fff;border-color:var(--navy)}
+.phase-card.rest{background:var(--card2)}
+.phase-label{font-size:20px;font-weight:900}
+.phase-card.work .phase-label{color:#ffb38a}
+.phase-count{font-size:clamp(76px,24vw,120px);font-weight:900;line-height:1.05;font-family:Archivo,Heebo,sans-serif;font-variant-numeric:tabular-nums}
+.phase-sub{font-weight:700;color:var(--muted);line-height:1.5}
+.phase-card.work .phase-sub{color:#c9d6f5}
+.phase-bar{height:8px;background:rgba(16,26,51,.12);border-radius:99px;overflow:hidden;margin-top:16px}
+.phase-card.work .phase-bar{background:rgba(255,255,255,.22)}
+.phase-bar i{display:block;height:100%;background:var(--orange);border-radius:99px;transition:width .4s linear}
+.set-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.set-btns button{border-radius:18px;padding:18px 6px;font-size:19px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:var(--shadow)}
 .streak-fire{text-align:center;font-weight:900;color:var(--orange);min-height:26px;font-size:18px}
 video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-fit:cover;display:block}
 .cam-wrap{position:relative}
@@ -4584,7 +4594,7 @@ function openDrill(id){
 
 /* ---------- overlay ---------- */
 function openScreen(html){ stopDrillAnim(); var s=$("screen"); s.innerHTML=html; s.classList.add("open"); s.scrollTop=0; }
-function closeScreen(){ stopDrillAnim(); stopCam(); stopSessionTimer(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
+function closeScreen(){ stopDrillAnim(); stopCam(); stopSessionTimer(); releaseWake(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
 
 /* ---------- session player ---------- */
 var sess=null, sessTimer=null;
@@ -4599,12 +4609,144 @@ function startDrillInQueue(){
   sess.drill=d; sess.makes=0; sess.attempts=0; sess.reps=0;
   sess.streak=0; sess.bestStreak=0; sess.zones={}; sess.history=[];
   sess.zone=d.zones[0]||"top"; sess.start=Date.now(); sess.elapsed=0;
+  /* תרגיל בלי קליעה רץ בסטים עם טיימר וצפצופים — הידיים על הכדור, לא על הטלפון */
+  sess.plan=d.kind==="reps"?drillSetPlan(d):null;
+  sess.setsTotal=sess.plan?sess.plan.sets:0; sess.setsDone=0;
+  sess.phase="idle"; sess.paused=false; sess.phaseEndsAt=0; sess.phaseDurMs=0;
+  sess.phaseLeftMs=0; sess.lastBeep=0; sess.pauseStart=0;
+  releaseWake();
   renderSession();
   stopSessionTimer();
   sessTimer=setInterval(function(){
-    sess.elapsed=Math.floor((Date.now()-sess.start)/1000);
-    var el=$("sessTimer"); if(el) el.textContent=fmtTime(sess.elapsed);
-  },500);
+    if(!sess) return;
+    if(!sess.paused){
+      sess.elapsed=Math.floor((Date.now()-sess.start)/1000);
+      var el=$("sessTimer"); if(el) el.textContent=fmtTime(sess.elapsed);
+    }
+    tickPhase();
+  },250);
+}
+/* חלוקת תרגיל חזרות לסטים: כמה סטים, כמה בכל סט, כמה שניות עבודה ומנוחה */
+function drillSetPlan(d){
+  var m=/(\d+)\s*שניות/.exec(d.bar||"");
+  if(d.unit==="סטים"){
+    return {sets:d.target,perSet:1,work:m?+m[1]:(d.cat==="athletic"?45:30),rest:15};
+  }
+  var best=null;
+  [1,2,3,4,5,6,8,10].forEach(function(p){
+    if(d.target%p) return;
+    var sets=d.target/p;
+    if(sets<4||sets>10) return;
+    var score=Math.abs(sets-8);
+    if(!best||score<=best.score) best={perSet:p,sets:sets,score:score};
+  });
+  if(!best) best={perSet:5,sets:Math.ceil(d.target/5)};
+  /* שניות לחזרה אחת כולל חזרה לנקודת ההתחלה, לפי סוג התרגיל */
+  var perRep={"יציאות":7,"חזרות":7,"מעברים":18,"סיבובים":30,"קפיצות":6,"ספרינטים":22}[d.unit]||7;
+  var work=Math.max(20,Math.min(60,Math.round(best.perSet*perRep)));
+  return {sets:best.sets,perSet:best.perSet,work:work,rest:work>=40?20:15};
+}
+function tickPhase(){
+  if(!sess||!sess.plan||sess.paused) return;
+  if(sess.phase!=="ready"&&sess.phase!=="work"&&sess.phase!=="rest") return;
+  var left=sess.phaseEndsAt-Date.now();
+  var sec=Math.max(0,Math.ceil(left/1000));
+  var c=$("phaseCount"); if(c) c.textContent=sec;
+  var f=$("phaseBarFill");
+  if(f&&sess.phaseDurMs) f.style.width=Math.max(0,Math.min(100,left/sess.phaseDurMs*100))+"%";
+  if((sess.phase==="ready"||sess.phase==="rest")&&sec<=3&&sec>=1&&sec!==sess.lastBeep){
+    sess.lastBeep=sec; beep(660,90);
+  }
+  if(left<=0){
+    if(sess.phase==="work") completeSet();
+    else beginWork();
+  }
+}
+function setPhase(phase,seconds){
+  sess.phase=phase; sess.paused=false; sess.lastBeep=0;
+  sess.phaseDurMs=seconds*1000;
+  sess.phaseEndsAt=Date.now()+sess.phaseDurMs;
+}
+function startSets(){
+  ensureAudio(); requestWake();
+  setPhase("ready",5);
+  renderSession();
+}
+function beginWork(){
+  setPhase("work",sess.plan.work);
+  beep(880,200); if(navigator.vibrate) navigator.vibrate(140);
+  renderSession();
+}
+function completeSet(){
+  sess.setsDone++;
+  /* סט נוסף מעבר לתוכנית גם נספר, לא רק עד היעד המקורי */
+  var cap=sess.drill.target+Math.max(0,sess.setsTotal-sess.plan.sets)*sess.plan.perSet;
+  sess.reps=Math.min(cap,sess.setsDone*sess.plan.perSet);
+  if(sess.setsDone>=sess.setsTotal){
+    sess.phase="done"; sess.paused=false;
+    beep(880,180); beep(880,180,0.25); beep(1174,320,0.5);
+    if(navigator.vibrate) navigator.vibrate([140,80,140,80,240]);
+    releaseWake();
+  } else {
+    setPhase("rest",sess.plan.rest);
+    beep(523,160); beep(523,160,0.22);
+    if(navigator.vibrate) navigator.vibrate([90,70,90]);
+  }
+  renderSession();
+}
+function skipPhase(){
+  if(sess.phase==="work") completeSet();
+  else if(sess.phase==="ready"||sess.phase==="rest") beginWork();
+}
+function togglePause(){
+  if(sess.phase!=="ready"&&sess.phase!=="work"&&sess.phase!=="rest") return;
+  if(sess.paused){
+    var pausedFor=Date.now()-sess.pauseStart;
+    sess.start+=pausedFor;
+    sess.phaseEndsAt=Date.now()+sess.phaseLeftMs;
+    sess.paused=false;
+  } else {
+    sess.phaseLeftMs=Math.max(0,sess.phaseEndsAt-Date.now());
+    sess.pauseStart=Date.now();
+    sess.paused=true;
+  }
+  renderSession();
+}
+function extraSet(){
+  ensureAudio(); requestWake();
+  sess.setsTotal++;
+  beginWork();
+}
+/* צפצופים: צפצוף אחד גבוה = סט מתחיל, שניים נמוכים = מנוחה, שלושה = סיימת */
+var audioCtx=null;
+function ensureAudio(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+  }catch(e){}
+}
+function beep(freq,ms,delay){
+  if(!audioCtx) return;
+  try{
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.5,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+ms/1000);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+ms/1000+0.05);
+  }catch(e){}
+}
+/* המסך נשאר דלוק בזמן הסטים, גם כשהטלפון בצד */
+var wakeLock=null;
+function requestWake(){
+  try{
+    if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ wakeLock=w; }).catch(function(){});
+  }catch(e){}
+}
+function releaseWake(){
+  try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){}
 }
 function stopSessionTimer(){ if(sessTimer){ clearInterval(sessTimer); sessTimer=null; } }
 function renderSession(){
@@ -4625,14 +4767,39 @@ function renderSession(){
       '<button class="missed" onclick="shot(false)">החטאתי</button></div>'+
       '<button class="undo" onclick="undoShot()">בטל זריקה אחרונה</button>';
   } else {
-    body+='<div class="big-num">'+sess.reps+'<small>/'+d.target+'</small></div>'+
-      '<div class="pct">'+esc(d.unit)+'</div>'+
-      '<div class="bar" style="margin:14px 0"><i style="width:'+Math.min(100,sess.reps/d.target*100)+'%"></i></div>'+
-      '<ol class="steps">'+d.steps.map(function(s){return '<li>'+esc(s)+'</li>';}).join("")+'</ol>'+
-      '<div class="rep-btns"><button onclick="addReps(1)">+1</button>'+
-      '<button class="main" onclick="addReps(5)">+5</button>'+
-      '<button onclick="addReps(10)">+10</button></div>'+
-      '<button class="undo" onclick="addReps(-1)">הורד אחת</button>';
+    var plan=sess.plan;
+    var perSetText=d.unit==="סטים"?(plan.work+" שניות בכל סט"):(plan.perSet+" "+d.unit+" בכל סט");
+    var leftSec=sess.paused?Math.ceil(sess.phaseLeftMs/1000)
+      :Math.max(0,Math.ceil((sess.phaseEndsAt-Date.now())/1000));
+    var fillPct=sess.phaseDurMs?Math.max(0,Math.min(100,(sess.paused?sess.phaseLeftMs:sess.phaseEndsAt-Date.now())/sess.phaseDurMs*100)):100;
+    body+='<div class="pct" style="margin-top:10px">סט '+
+      Math.min(sess.setsDone+(sess.phase==="done"?0:1),sess.setsTotal)+' מתוך '+sess.setsTotal+
+      ' · '+esc(perSetText)+'</div>'+
+      '<div class="bar" style="margin:10px 0 4px"><i style="width:'+
+      Math.min(100,sess.setsDone/sess.setsTotal*100)+'%"></i></div>';
+    if(sess.phase==="idle"){
+      body+='<div class="phase-card"><div class="phase-label">בלי לגעת בטלפון באמצע</div>'+
+        '<p class="phase-sub" style="margin:10px 0 0">שים את הטלפון בצד ולחץ התחל. יש 5 שניות להתארגן עם הכדור.<br>'+
+        'צפצוף אחד = הסט מתחיל · שני צפצופים = מנוחה '+plan.rest+' שניות · ככה לבד עד הסוף.</p></div>'+
+        '<button class="btn orange block" onclick="startSets()">התחל — '+sess.setsTotal+' סטים</button>'+
+        '<ol class="steps" style="margin-top:18px">'+d.steps.map(function(s){return '<li>'+esc(s)+'</li>';}).join("")+'</ol>';
+    } else if(sess.phase==="done"){
+      body+='<div class="phase-card"><div class="phase-label">כל הסטים הושלמו ✓</div>'+
+        '<div class="phase-count">'+sess.setsDone+'<small style="font-size:.32em;color:var(--muted)">/'+sess.setsTotal+'</small></div>'+
+        '<p class="phase-sub" style="margin:0">'+sess.reps+' '+esc(d.unit)+' נרשמו לבד. לא נגעת בטלפון פעם אחת.</p></div>'+
+        '<button class="btn ghost block" onclick="extraSet()">עוד סט אחד</button>';
+    } else {
+      var label=sess.phase==="ready"?"מתארגנים…":sess.phase==="work"?("סט "+(sess.setsDone+1)+" — עובדים!"):"מנוחה";
+      var sub=sess.phase==="ready"?("קח כדור. סט 1 מתחיל בצפצוף.")
+        :sess.phase==="work"?esc(d.cue)
+        :("הסט הבא מתחיל בצפצוף. נשארו "+(sess.setsTotal-sess.setsDone)+" סטים.");
+      body+='<div class="phase-card '+sess.phase+'"><div class="phase-label">'+label+(sess.paused?" · מושהה":"")+'</div>'+
+        '<div class="phase-count" id="phaseCount">'+leftSec+'</div>'+
+        '<p class="phase-sub" style="margin:0">'+sub+'</p>'+
+        '<div class="phase-bar"><i id="phaseBarFill" style="width:'+fillPct+'%"></i></div></div>'+
+        '<div class="set-btns"><button onclick="togglePause()">'+(sess.paused?"המשך":"השהה")+'</button>'+
+        '<button onclick="skipPhase()">'+(sess.phase==="work"?"סיימתי סט":"דלג לסט")+'</button></div>';
+    }
   }
   body+='<button class="btn block" style="margin-top:14px" onclick="finishDrill()">'+
     (sess.idx<sess.queue.length-1?"סיימתי, לתרגיל הבא":"סיימתי אימון")+'</button></div>';
@@ -4656,13 +4823,14 @@ function undoShot(){
   for(var i=sess.history.length-1;i>=0;i--){ if(sess.history[i].made) sess.streak++; else break; }
   renderSession();
 }
-function addReps(n){ sess.reps=Math.max(0,sess.reps+n); renderSession(); }
-function quitSession(){ stopSessionTimer(); sess=null; closeScreen(); render(); }
+function quitSession(){ stopSessionTimer(); releaseWake(); sess=null; closeScreen(); render(); }
 function finishDrill(){
   var d=sess.drill;
+  sess.phase="closed"; /* הטיימר לא יחזיר את מסך התרגיל מעל הסיכום */
+  releaseWake();
   var rec={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),date:new Date().toISOString(),
     drillId:d.id,name:d.name,cat:d.cat,kind:d.kind,makes:sess.makes,attempts:sess.attempts,
-    reps:sess.reps,bestStreak:sess.bestStreak,seconds:sess.elapsed,zones:sess.zones,
+    reps:sess.reps,unit:d.unit,bestStreak:sess.bestStreak,seconds:sess.elapsed,zones:sess.zones,
     workoutId:sess.workoutId};
   store.sessions.push(rec); save(); checkMission();
   sess.results.push(rec);
@@ -4686,7 +4854,7 @@ function renderSummary(){
       '<div class="stat"><b>'+fmtTime(secs)+'</b><span>זמן אימון</span></div></div>'+
     '<div class="card" style="text-align:right">'+res.map(function(r){
       return '<div class="hist"><div>'+esc(r.name)+'</div><span>'+
-        (r.kind==="shots"?r.makes+"/"+r.attempts+" · "+(r.attempts?Math.round(r.makes/r.attempts*100):0)+"%":r.reps+" חזרות")+
+        (r.kind==="shots"?r.makes+"/"+r.attempts+" · "+(r.attempts?Math.round(r.makes/r.attempts*100):0)+"%":r.reps+" "+(r.unit||"חזרות"))+
         ' · '+fmtTime(r.seconds)+'</span></div>';
     }).join("")+'</div>'+
     '<button class="btn orange block" style="margin-top:20px" onclick="sess=null;closeScreen();render()">חזרה הביתה</button>'+
@@ -6083,7 +6251,7 @@ function viewProgress(){
     (hist.length?'<div class="card">'+hist.map(function(s){
         var dt=new Date(s.date);
         return '<div class="hist"><div>'+esc(s.name)+'<br><span>'+dt.getDate()+"/"+(dt.getMonth()+1)+'</span></div><span>'+
-          (s.kind==="shots"?s.makes+"/"+s.attempts+" · "+(s.attempts?Math.round(s.makes/s.attempts*100):0)+"%":s.reps+" חזרות")+'</span></div>';
+          (s.kind==="shots"?s.makes+"/"+s.attempts+" · "+(s.attempts?Math.round(s.makes/s.attempts*100):0)+"%":s.reps+" "+(s.unit||"חזרות"))+'</span></div>';
       }).join("")+'</div>'
       :'<div class="card"><p style="margin:0;font-weight:600">עוד אין אימונים. האימון הראשון מחכה בבית.</p></div>')+
     '<h2 class="sec">החשבון שלי</h2>'+
