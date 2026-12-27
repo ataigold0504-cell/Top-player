@@ -1903,7 +1903,7 @@ function viewHome(){
       '<b style="color:var(--orange);font-size:20px">+'+mp.mission.xp+' XP</b></div>'+
     '<button class="coach-card" onclick="go(\'coach\')"><span class="face" aria-hidden="true">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.5 5.5c4 3.5 4 9.5 0 13M18.5 5.5c-4 3.5-4 9.5 0 13"/></svg></span>'+
-      '<span><h3>שאל את המאמן</h3><p>בוט בתוך האתר שמכיר את התוכנית שלך. שאל מה להתאמן, איך משפרים יד חלשה, או כל דבר על המשחק שלך.</p></span>'+
+      '<span><h3>שאל את המאמן</h3><p>ספר לו מה מפריע לך במשחק. הוא ישאל אותך ויתאים לך תרגילים למה שענית.</p></span>'+
       '<span class="go">דבר איתו</span></button>';
   if(plan){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
@@ -2407,12 +2407,12 @@ function quizNext(){
 
 /* ---------- coach bot ---------- */
 var coachMsgs=null, coachBusy=false, coachPickSeed=0;
-var COACH_CHIPS=["מה להתאמן היום?","תרגיל לשלשות","איך משפרים את יד ימין?","אני מפחד לטעות במשחק","מה הסטטיסטיקה שלי?","תרגיל להטעיית היסוס"];
+var COACH_CHIPS=["אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?","מה הסטטיסטיקה שלי?"];
 function coachGreeting(){
   var a=store.answers;
   if(!a) return {from:"bot",
-    text:"היי, אני המאמן של Top Player.\nאפשר לשאול אותי על תרגילים, קליעה, כדרור, יד חלשה, או מה להתאמן היום.\nאם תבנה תוכנית אישית, אכיר את הגיל, העמדה ומה שקשה לך ואתאים לך תשובות בדיוק.",
-    actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+    text:"היי, אני המאמן של Top Player.\nתספר לי מה קורה במשחק שלך כמו שאתה מדבר, אני אשאל אותך שאלה או שתיים ואתאים לך תרגילים למה שענית.\nמה הכי מפריע לך עכשיו?",
+    actions:coachQr(["אין לי ביטחון במשחק","קשה לי ביד ימין","השלשות לא נכנסות"]).concat([{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}])};
   var lines=["היי, אני המאמן שלך. אני מכיר את התוכנית שלך:"];
   var bits=[];
   if(a.age) bits.push("גיל "+a.age);
@@ -2421,21 +2421,22 @@ function coachGreeting(){
   if(hardestText(a)) bits.push("קשה לך: "+hardestText(a));
   if(bits.length) lines.push(bits.join(" · "));
   if(a.note) lines.push("וגם כתבת לי: ״"+a.note+"״. אני מתחשב בזה.");
-  lines.push("שאל אותי מה להתאמן היום, או כל דבר על המשחק שלך.");
+  lines.push("תספר לי מה קורה במשחק שלך כמו שאתה מדבר. אני אשאל אותך ואתאים לך תרגילים למה שענית.");
+  lines.push("מה הכי מפריע לך עכשיו?");
   return {from:"bot",text:lines.join("\n"),
-    actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+    actions:coachQr(["אין לי ביטחון במשחק","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
 }
 function ensureCoach(){ if(!coachMsgs) coachMsgs=[coachGreeting()]; }
 function viewCoach(){
   ensureCoach();
   return '<div class="wrap"><h2 class="sec" style="margin-top:22px">המאמן</h2>'+
-    '<p class="sec-sub">בוט בתוך האתר שעונה מתוך התרגילים, התוכנית והנתונים שלך. שאל בחופשיות.</p>'+
+    '<p class="sec-sub">ספר למאמן מה קורה במשחק שלך. הוא ישאל אותך ויתאים תרגילים למה שענית.</p>'+
     '<div class="chips">'+COACH_CHIPS.map(function(c){
       return '<button class="chip" onclick="coachAsk(\''+c+'\')">'+esc(c)+'</button>';
     }).join("")+'</div>'+
     '<div class="chat-log" id="chatLog">'+chatLogHtml()+'</div>'+
     '<form class="chat-bar" onsubmit="return coachSend(event)">'+
-      '<input id="chatInput" type="text" placeholder="כתוב למאמן... למשל: איך משפרים שלשות?" aria-label="הודעה למאמן" autocomplete="off">'+
+      '<input id="chatInput" type="text" placeholder="כתוב כמו שאתה מדבר... למשל: אין לי ביטחון" aria-label="הודעה למאמן" autocomplete="off">'+
       '<button type="submit">שלח</button></form></div>';
 }
 function chatLogHtml(){
@@ -2508,149 +2509,635 @@ function coachPick(pool,n){
 }
 function coachByCat(cat,n){ return coachPick(DRILLS.filter(function(d){return d.cat===cat;}),n||3); }
 function coachByTag(tag,n){ return coachPick(DRILLS.filter(function(d){return d.tags.indexOf(tag)>=0;}),n||3); }
+/* The coach is a conversation, not a keyword vending machine:
+   it reflects what the player actually wrote, asks one focused
+   follow-up when the message is vague, remembers the answer it
+   is waiting for, and only then hands over drills that fit. */
+var coachCtx={topic:null,detail:null,pending:null,lastUser:"",seen:{}};
+function coachSet(topic,detail,pending){
+  coachCtx.topic=topic||coachCtx.topic;
+  if(detail!==undefined) coachCtx.detail=detail;
+  coachCtx.pending=pending||null;
+}
+function coachQr(labels){
+  return labels.map(function(l){ return {label:l,fn:"coachAsk('"+l+"')"}; });
+}
+function coachHas(t,list){
+  for(var i=0;i<list.length;i++) if(t.indexOf(list[i])>=0) return true;
+  return false;
+}
+function coachShort(t){ return t.replace(/[.!?…]+$/,"").trim(); }
+function coachEcho(t){
+  var s=coachShort(t);
+  return s.length>60?s.slice(0,60)+"…":s;
+}
+/* Drills for "עוד / עוד תרגיל" on whatever we were just talking about. */
+function coachTopicDrills(){
+  var topic=coachCtx.topic, detail=coachCtx.detail;
+  if(detail==="confidence-shot") return coachByCat("shooting",3);
+  if(detail==="confidence-drive") return coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1));
+  if(detail==="confidence-coach"||detail==="confidence-decision"||topic==="confidence")
+    return coachByTag("הטעיית היסוס",3);
+  if(topic==="threes") return coachByTag("שלשות",3);
+  if(topic==="right") return coachByTag("יד ימין",3);
+  if(topic==="handles") return coachByCat("handles",3);
+  if(topic==="finishing") return coachByCat("finishing",3);
+  if(topic==="moves") return coachByCat("moves",3);
+  if(topic==="defense") return coachByCat("defense",3);
+  if(topic==="athletic") return coachByCat("athletic",3);
+  if(topic==="shooting") return coachByCat("shooting",3);
+  if(topic==="hesitation") return coachByTag("הטעיית היסוס",3);
+  return null;
+}
+/* The player answered the question the coach just asked.
+   Returns a reply, or null if this is clearly a new subject. */
+function coachPendingReply(t){
+  var p=coachCtx.pending;
+  if(!p) return null;
+  var has=function(list){ return coachHas(t,list); };
+  var yes=has(["כן","בדיוק","נכון","לגמרי","ממש ככה"])&&t.length<30;
+  var no=(t==="לא"||has(["לא ממש","לא בדיוק","ממש לא"]))&&t.length<30;
+
+  if(p==="confidence-where"){
+    if(has(["מאמן","צועק","ספסל","מוריד אותי","יוריד אותי"])){
+      coachSet("confidence","confidence-coach","coach-reaction");
+      return {text:"אוקיי, אז זה לא שאתה לא יודע לשחק. אתה חושש מהתגובה אחרי טעות, וזה משנה הכול: הראש עסוק במאמן במקום במהלך.\nשאלה אחת כדי להתאים לך את זה בדיוק: הוא רק צועק, או גם מוריד אותך לספסל אחרי טעות?",
+        actions:coachQr(["מוריד אותי לספסל","רק צועק","גם וגם"])};
+    }
+    if(has(["זריקה","לזרוק","לקלוע","קליעה","שוט"])){
+      coachSet("confidence","confidence-shot","confidence-shot-type");
+      return {text:"הבנתי: הביטחון נופל כשצריך לקחת זריקה.\nמה קורה שם בדיוק: אתה מוותר על זריקות פתוחות ומוסר, או שאתה זורק אבל כבר בטוח שתחטיא?",
+        actions:coachQr(["מוותר ומוסר","זורק ובטוח שאחטיא","מהסס ואז זורק מאוחר"])};
+    }
+    if(has(["חדירה","לחדור","לעבור שומר","אחד על אחד","לקחת את הכדור"])){
+      coachSet("confidence","confidence-drive","confidence-drive-side");
+      return {text:"אז הבעיה היא לקחת את הכדור ולתקוף, לא הזריקה עצמה.\nזה קורה בשני הצדדים, או בעיקר כשסוגרים לך את הצד החזק ומכריחים אותך לימין?",
+        actions:coachQr(["בעיקר בימין","בשני הצדדים","מול שומר שלוחץ"])};
+    }
+    if(has(["החלטה","מהסס","היסוס","לא יודע מה לעשות","מתלבט"])){
+      coachSet("confidence","confidence-decision",null);
+      return {text:"זה בדיוק זה: אתה לא מפחד מהמהלך, אתה נתקע בין זריקה, חדירה ומסירה — וההיסוס עצמו יוצר את הטעות.\nכלל אחד למשחק הבא: לפני שהכדור מגיע אליך, כבר החלטת. שומר רחוק = זריקה. שומר סוגר מהר = חדירה. עזרה באה = מסירה. אין החלטה חדשה אחרי התפיסה.\nובאימון בונים מהלך אחד שאתה סומך עליו בעיניים עצומות:",
+        drills:coachByTag("הטעיית היסוס",3),
+        actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    if(has(["במשחק","באימון","רק במשחק"])){
+      coachSet("confidence","confidence-game",null);
+      return {text:"באימון זה עובד ובמשחק לא — זה אומר שהמיומנות קיימת, אבל לא תחת לחץ של שומר, מאמן ותוצאה.\nלכן לא צריך עוד זריקות רגועות. צריך אימון שמרגיש כמו משחק: קצב גבוה, החלטה מיד, ובלי לעצור אחרי החטאה.\nאלה בנויים בדיוק לזה:",
+        drills:coachByCat("moves",2).concat(coachByCat("shooting",1)),
+        actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    if(t.length<=25){
+      return {text:"כתבת ״"+coachEcho(t)+"״. כדי לא לנחש: הביטחון נופל לך בזריקה, בחדירה, או בגלל המאמן?",
+        actions:coachQr(["בזריקה","בחדירה","בגלל המאמן"])};
+    }
+    return null;
+  }
+  if(p==="coach-reaction"){
+    if(has(["ספסל","מוריד","גם וגם"])){
+      coachSet("confidence","confidence-coach",null);
+      return {text:"אז כל כניסה למגרש מרגישה כמו מבחן של דקה: טעות אחת ואתה בחוץ. ברור שתשחק זהיר ותמסור במקום לתקוף.\nככה משחקים את זה חכם במשחק הבא:\n1. שתי הדקות הראשונות: הגנה חזקה, ריבאונד, ריצה למתפרצת. דברים שאי אפשר לצעוק עליהם.\n2. פעם אחת בכניסה, חדירה חזקה אחת עד הסוף. לא שלוש, אחת. ככה בונים אמון בלי להסתכן בכל מהלך.\n3. טעית? מיד ספרינט להגנה. מאמנים סולחים טעות למי שחוזר מהר.\nובאימון, מהלך אחד בטוח שתמיד יש לך:",
+        drills:coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1)),
+        actions:coachQr(["מה להתאמן היום?","תן לי עוד תרגיל"])};
+    }
+    if(has(["רק צועק","צועק"])){
+      coachSet("confidence","confidence-coach",null);
+      return {text:"אם הוא צועק אבל משאיר אותך במגרש, זה סימן שהוא עדיין סומך עליך — הוא צועק כי הוא מצפה ממך, לא כי ויתר עליך.\nהטריק: שומעים רק את ההוראה שבתוך הצעקה, לא את הטון. ״תסגור שמאל!״ זו הוראה. כל השאר רעש.\nובמהלך הבא עושים בדיוק את מה שהוא ביקש. ככה הצעקות יורדות.",
+        drills:coachByTag("הטעיית היסוס",2),
+        actions:coachQr(["מה להתאמן היום?"])};
+    }
+    return null;
+  }
+  if(p==="confidence-shot-type"){
+    if(has(["מוותר","מוסר","לא זורק"])){
+      coachSet("confidence","confidence-shot",null);
+      return {text:"לוותר על זריקה פתוחה זו בעצם ההחלטה הכי מסוכנת: ההתקפה נתקעת, והשומר לומד שהוא לא צריך לסגור עליך.\nמטרה למשחק הבא, רק אחת: הזריקה הפתוחה הראשונה שמגיעה אליך — לוקחים. נכנסה או לא, לא משנה. אתה מודד את עצמך על הלקיחה, לא על הקליעה.\nובאימון, זריקה מהירה לפני שהשומר מגיע:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="catch-shoot"||d.id==="screen-shot"||d.id==="transition-three";}),3),
+        actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    if(has(["אחטיא","בטוח","מפחד להחטיא"])){
+      coachSet("confidence","confidence-shot",null);
+      return {text:"לזרוק כשבראש כבר החטאת — הגוף שומע את זה, והזריקה יוצאת מהוססת.\nשינוי קטן: לפני הזריקה מסתכלים רק על הטבעת, לא על השומר ולא על הספסל. ואחרי שחרור, לא בודקים אם נכנס, רצים לריבאונד או להגנה.\nבאימון בונים רצף קליעות קטן מאותה נקודה עד שהיד זוכרת לבד:",
+        drills:coachByCat("shooting",3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["מהסס","מאוחר"])){
+      coachSet("confidence","confidence-shot",null);
+      return {text:"ההיסוס הוא הבעיה, לא הזריקה: כשמחכים, השומר מספיק לסגור והזריקה נהיית קשה.\nכלל: תפסת ורגליים מסודרות והשומר רחוק — עולים מיד, פחות משנייה. ההחלטה לפני התפיסה, לא אחריה.\nזה התרגיל בדיוק לזה:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="catch-shoot"||d.id==="pull-up-right"||d.id==="pull-up-left";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    return null;
+  }
+  if(p==="confidence-drive-side"){
+    if(has(["ימין"])){
+      coachSet("right","right-drive",null);
+      return {text:"אז זה לא רק ביטחון, זה הצד: סוגרים לך את שמאל, אתה נשאר בלי תשובה בימין, אז אתה מוותר על החדירה.\nהפתרון הוא לא ״להיות אמיץ״, אלא שימין תהיה אמיתית: כדרור נמוך וצמוד, יציאה חזקה, סיום בימין.\nמתחילים מאלה:",
+        drills:coachByTag("יד ימין",3),
+        actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    if(has(["לוחץ","לחץ","שומר"])){
+      coachSet("handles","pressure",null);
+      return {text:"מול שומר שלוחץ אתה צריך תשובה אחת מהירה: נסיגה וקרוס, או שינוי קצב ויציאה. לא שלושה מהלכים במקום.\nמתאמנים על זה עד שהתגובה באה לבד, בלי לחשוב:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="retreat-cross"||d.id==="speed-change"||d.id==="right-weak-fix";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["שני","שניהם","הכול","הכל"])){
+      coachSet("confidence","confidence-drive",null);
+      return {text:"בשני הצדדים זה כבר לא עניין של יד חלשה, זה הרגל של לוותר על הכדור.\nמטרה קטנה למשחק הבא: שתי חדירות חזקות בכניסה, לא משנה התוצאה. סופרים ניסיונות, לא נקודות.\nובאימון בונים את המהלך שפותח את החדירה:",
+        drills:coachByTag("הטעיית היסוס",3),
+        actions:coachQr(["מה להתאמן היום?"])};
+    }
+    return null;
+  }
+  if(p==="threes-detail"){
+    var map=[
+      [["קצרות","לא מגיעות","חסר כוח","נופלות לפני"],"אם השלשות קצרות, זה כוח מהרגליים ותזמון, לא ידיים: כיפוף ברכיים, עלייה עם הכדור ביחד, ושחרור בנקודה הגבוהה. אל תדחוף מהחזה כדי לפצות.",
+        ["catch-shoot","around-arc","corner-three"]],
+      [["צד","ימינה","שמאלה","פוגעות בצד"],"זריקה שפוגעת בצד של הטבעת אומרת שהיד יוצאת הצידה. מרפק מתחת לכדור, שחרור ישר למעלה, והיד נשארת באוויר עד שהכדור מגיע לסל.",
+        ["catch-shoot","corner-three","around-arc"]],
+      [["עייפות","עייף","סוף משחק","רבע אחרון"],"בעייפות הטכניקה נשברת ראשונה. לכן מתאמנים על שלשות דווקא כשמתנשפים, לא רק רעננים בתחילת אימון.",
+        ["around-arc","transition-three","corner-three"]],
+      [["שומר","סוגר","לחץ","מהר"],"מול שומר שסוגר, הבעיה היא זמן: רגליים מסודרות לפני התפיסה ושחרור בפחות משנייה. אם אתה מסדר רגליים אחרי התפיסה, כבר מאוחר.",
+        ["catch-shoot","screen-shot","step-back-shot"]],
+      [["לא מעז","מפחד","מוותר","ביטחון"],"אז זו לא טכניקת שלשה, זה ביטחון לקחת אותה. מטרה למשחק הבא: השלשה הפתוחה הראשונה לוקחים, בלי לחשוב על התוצאה.",
+        ["catch-shoot","corner-three","transition-three"]]
+    ];
+    for(var i=0;i<map.length;i++){
+      if(has(map[i][0])){
+        coachSet("threes","threes-detail",null);
+        return {text:map[i][1]+"\nאלה התרגילים בדיוק לזה:",
+          drills:coachPick(DRILLS.filter(function(d){return map[i][2].indexOf(d.id)>=0;}),3),
+          actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+      }
+    }
+    return null;
+  }
+  if(p==="handles-detail"){
+    if(has(["בורח","נופל","מאבד"])){
+      coachSet("handles","ball-escapes",null);
+      return {text:"הכדור בורח בדרך כלל כי היד דוחפת אותו מהצד במקום מלמעלה. דחיפה עם האצבעות, מלמעלה, קרוב לרגל — והכדור נשאר איתך.\nמתחילים לאט ונקי, ורק אז מעלים מהירות:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="right-weak-fix"||d.id==="pound-right"||d.id==="cross-front";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["מבט","למטה","מסתכל","עיניים"])){
+      coachSet("handles","eyes-down",null);
+      return {text:"כל עוד אתה מסתכל על הכדור, אתה לא רואה שומר ולא חבר פנוי. זה לא כישרון, זה הרגל שמתאמנים עליו: מבט על הסל, והיד לומדת לבד.\nהורדת מבט בסט? מתחילים את הסט מחדש. זה הכלל שעובד:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="eyes-up"||d.id==="right-weak-fix"||d.id==="two-ball";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["לוחץ","לחץ","חוטף","שומר"])){
+      coachSet("handles","pressure",null);
+      return {text:"מול לחץ לא מכדררים גבוה ורחוק מהגוף. נמוך, צמוד, יד שנייה מגנה, ונסיגה אחת כדי ליצור מרווח ואז קרוס.\nאלה בנויים בדיוק ללחץ:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="retreat-cross"||d.id==="right-weak-fix"||d.id==="cone-weave";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["קרוס","מהלך","לעבור"])){
+      coachSet("moves","crossover",null);
+      return {text:"קרוס שלא מזיז שומר הוא בדרך כלל איטי, גבוה, ובלי כתף. קרוס אמיתי: הטעיית כתף ורגל לצד אחד, כדור נמוך ומהיר לצד השני, ויציאה מתפוצצת קדימה.\nמתאמנים על שלושת החלקים ביחד:",
+        drills:coachByTag("קרוס",3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    return null;
+  }
+  if(p==="right-detail"){
+    if(has(["כדרור","שליטה","בורח"])){
+      coachSet("right","right-handles",null);
+      return {text:"כדרור בימין: נמוך, צמוד לגוף, דחיפה מלמעלה עם האצבעות ומבט למעלה. אם הכדור יוצא הצידה, היד דוחפת מהצד.\nעשרה סטים קצרים כל אימון משנים את זה מהר יותר מאימון אחד ארוך בשבוע:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="right-weak-fix"||d.id==="pound-right"||d.id==="two-ball";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["חדירה","לחדור","לעבור"])){
+      coachSet("right","right-drive",null);
+      return {text:"חדירה בימין מתחילה בצעד ראשון חזק וכתף נמוכה, לא בכדרור יפה. תוקפים את הרגל הקדמית של השומר ומגנים על הכדור בגוף.\nאלה בונים את כל הדרך: יציאה, כדרור וסיום בימין:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="in-out"||d.id==="layup-right"||d.id==="right-weak-fix";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["קליעה","לזרוק","עלייה","שוט"])){
+      coachSet("right","right-shot",null);
+      return {text:"עלייה לקליעה בימין קשה כי הכדור בורח בדרך למעלה. שני כדרורים חזקים וצמודים, עצירה בשתי רגליים, וכדור עולה ישר לכיס הקליעה בלי לעצור למטה.\nזה התרגיל המרכזי לזה, עם חיזוק מסביב:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="pull-up-right"||d.id==="right-weak-fix"||d.id==="crossover-pullup";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    if(has(["סיום","לייאפ","צבע"])){
+      coachSet("right","right-finish",null);
+      return {text:"סיום בימין: מהירות מלאה, קפיצה מהרגל השמאלית, שחרור גבוה מהקרש לפני שהעזרה מגיעה.\nמתאמנים על זה במהירות משחק, לא בהליכה:",
+        drills:coachPick(DRILLS.filter(function(d){return d.id==="layup-right"||d.id==="floater"||d.id==="far-hand";}),3),
+        actions:coachQr(["תן לי עוד תרגיל"])};
+    }
+    return null;
+  }
+  if(p==="game-bad"){
+    if(has(["לא קלעתי","החטאתי","נקודות","זריקות"])){
+      coachSet("shooting","game-shooting","confidence-where");
+      return {text:"יום שהזריקות לא נכנסות קורה לכולם. השאלה היא אם לקחת את הזריקות הנכונות ולא נכנסו, או שהפסקת לקחת אותן.\nמה היה אצלך: זרקת והחטאת, או ויתרת ומסרת?",
+        actions:coachQr(["זרקתי והחטאתי","ויתרתי ומסרתי"])};
+    }
+    if(has(["דקות","ספסל","לא שיחקתי","מעט"])){
+      coachSet("confidence","minutes","minutes-howmany");
+      return {text:"לשבת על הספסל ולראות אחרים משחקים זה מתסכל, במיוחד כשאתה יודע שאתה יכול לתרום.\nכמה דקות בערך שיחקת במשחק הזה?"};
+    }
+    if(has(["טעויות","איבודים","טעיתי"])){
+      coachSet("confidence","mistakes",null);
+      return {text:"טעויות במשחק בדרך כלל לא באות מחוסר יכולת, אלא מהיסוס: מחכים, השומר סוגר, ואז חייבים למסור בכוח.\nכלל אחד: החלטה לפני שהכדור מגיע. שומר רחוק = זריקה, סוגר מהר = חדירה, עזרה = מסירה.\nובאימון בונים מהלך אחד שאתה סומך עליו:",
+        drills:coachByTag("הטעיית היסוס",3),
+        actions:coachQr(["מה להתאמן היום?"])};
+    }
+    if(has(["ביטחון","פחד","מפחד"])){
+      coachSet("confidence",null,"confidence-where");
+      return {text:"אז לא המשחק היה גרוע, הביטחון היה גרוע — וזה הבדל גדול, כי ביטחון אפשר לבנות.\nאיפה הוא נפל לך: בזריקה, בחדירה, או בגלל המאמן?",
+        actions:coachQr(["בזריקה","בחדירה","בגלל המאמן"])};
+    }
+    if(has(["מאמן","צעק","צועק"])){
+      coachSet("confidence","confidence-coach","coach-reaction");
+      return {text:"הבנתי, זה המאמן יושב לך בראש במשחק.\nהוא רק צועק, או גם מוריד אותך לספסל אחרי טעות?",
+        actions:coachQr(["מוריד אותי לספסל","רק צועק","גם וגם"])};
+    }
+    return null;
+  }
+  if(p==="minutes-howmany"){
+    var num=t.match(/\d+/);
+    if(num){
+      var mins=parseInt(num[0],10);
+      coachSet("confidence","minutes",null);
+      return {text:mins<=8
+        ? mins+" דקות זה מעט, ואז כל מהלך מרגיש כמו מבחן. בגלל זה דווקא בדקות האלה לא מנסים להוכיח הכול בבת אחת.\nתוכנית לכניסה הבאה: הגנה חזקה וריצה למתפרצת קודם, חדירה חזקה אחת, וזריקה פתוחה לוקחים בלי היסוס. מאמנים מאריכים דקות למי שלא עושה טעויות של היסוס.\nובאימון בונים מהלך אחד בטוח:"
+        : mins+" דקות זה כבר זמן אמיתי במגרש. אם בתוך זה הרגשת שלא תרמת, הבעיה היא לא הדקות אלא מה עשית איתן.\nמטרה למשחק הבא: שתי חדירות חזקות וזריקה פתוחה אחת בלי לוותר. סופרים ניסיונות, לא נקודות.\nובאימון:",
+        drills:coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1)),
+        actions:coachQr(["מה להתאמן היום?"])};
+    }
+    return null;
+  }
+  if(p==="feel-why"){
+    if(has(["משחק","הפסדנו","שיחקתי"])){
+      coachSet("confidence",null,"game-bad");
+      return {text:"אוקיי, זה מהמשחק. מה הכי יושב עליך ממנו: שלא קלעתי, שלא שיחקתי הרבה, טעויות, או הביטחון?",
+        actions:coachQr(["לא קלעתי","לא שיחקתי הרבה","טעויות","הביטחון"])};
+    }
+    if(has(["מאמן"])){
+      coachSet("confidence","confidence-coach","coach-reaction");
+      return {text:"המאמן. הוא רק צועק עליך, או גם מוריד אותך לספסל אחרי טעות?",
+        actions:coachQr(["מוריד אותי לספסל","רק צועק","גם וגם"])};
+    }
+    if(has(["זריקות","לא נכנס","קליעה","שלשות"])){
+      coachSet("shooting",null,"threes-detail");
+      return {text:"כשהזריקות לא נכנסות זה מוריד את כל המשחק, אני מבין.\nאיך הן מחטיאות: קצרות, פוגעות בצד, או רק כשאתה עייף?",
+        actions:coachQr(["קצרות","פוגעות בצד","רק בעייפות","מול שומר שסוגר"])};
+    }
+    if(has(["פציעה","כואב","קרסול"])){
+      coachSet("pain",null,null);
+      return {text:"אם זה כאב או פציעה, קודם כל לא מתאמנים דרך כאב חד. מדברים עם מבוגר, רופא או פיזיותרפיסט.\nאם חזרת מפציעה וקיבלת אישור, חוזרים בהדרגה ומחזקים את האזור. אלה תרגילי חיזוק לחזרה זהירה:",
+        drills:["ankle-strength","bulgarian-split"].filter(function(id){return !!drillById(id);})};
+    }
+    return null;
+  }
+  if(p==="plan-today-yes"){
+    if(yes){ coachSet(coachCtx.topic,coachCtx.detail,null); return coachTodayReply(); }
+    if(no){
+      coachSet(coachCtx.topic,coachCtx.detail,null);
+      return {text:"בסדר, לא היום. ספר לי במקום זה מה הכי מפריע לך במשחק עכשיו, ואתאים לזה משהו קצר.",
+        actions:coachQr(["אין לי ביטחון","קשה לי בימין","השלשות לא נכנסות"])};
+    }
+    return null;
+  }
+  if(yes||no){
+    /* A bare כן/לא answers whatever we last asked, in context. */
+    var topic=coachCtx.topic;
+    coachSet(topic,coachCtx.detail,null);
+    if(topic==="confidence"&&yes){
+      return {text:"אז נבנה את זה צעד־צעד, לא בבת אחת.\nהצעד הראשון הוא מהלך אחד שאתה סומך עליו במשחק. מתאמנים עליו עד שהוא בא לבד:",
+        drills:coachByTag("הטעיית היסוס",3),
+        actions:coachQr(["מה להתאמן היום?"])};
+    }
+    return {text:yes
+      ? "הבנתי, כן. אז ממשיכים מאיפה שעצרנו: רוצה תרגיל לזה, או את האימון של היום?"
+      : "הבנתי, לא. אז תגיד לי אתה: מה כן מפריע לך במשחק עכשיו?",
+      actions:yes?coachQr(["תן לי תרגיל לזה","מה להתאמן היום?"])
+                 :coachQr(["אין לי ביטחון","קשה לי בימין","השלשות לא נכנסות","מה להתאמן היום?"])};
+  }
+  return null;
+}
+function coachTodayReply(){
+  var a=store.answers;
+  var plan=planDrills();
+  if(!plan) return {text:"עוד אין לך תוכנית אישית, אז אני לא יודע מה בדיוק מתאים לך.\n11 שאלות קצרות ואבנה לך אימון לפי הגיל, העמדה ומה שקשה לך.",
+    actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+  var mins=plan.reduce(function(s,d){return s+d.minutes;},0);
+  var done=doneTodayIds();
+  var left=plan.filter(function(d){return !done[d.id];});
+  var focus=coachCtx.topic==="confidence"
+    ? "\nשים לב: היום מתאמנים על החלטה מיד בכל תרגיל. לא עוצרים באמצע מהלך, גם אם טועים."
+    : coachCtx.topic==="right" ? "\nשים לב: היום כל תרגיל מתחיל בימין, גם אם זה מרגיש מוזר."
+    : "";
+  var intro=left.length===0
+    ? "סיימת היום את כל התוכנית, אז לא מוסיפים סתם עוד עומס.\nאם עוד יש כוח, חזור על תרגיל אחד שעבד לך היום, או נוח ותן לגוף להתאושש."
+    : "האימון שלך היום: "+plan.length+" תרגילים, כ-"+mins+" דקות."+
+      (a&&a.note?"\nהתחשבתי גם במה שכתבת: ״"+a.note+"״":"")+focus+
+      "\nמתחילים מהראשון ועוברים תרגיל־תרגיל. אלה הראשונים:";
+  return {text:intro,
+    drills:(left.length?left:plan).slice(0,3).map(function(d){return d.id;}),
+    actions:[{label:"התחל את האימון שלי",fn:"startPlan()"}]};
+}
 function coachReply(raw){
   var t=String(raw||"").trim();
   var a=store.answers;
-  var has=function(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>=0) return true; return false; };
+  var has=function(list){ return coachHas(t,list); };
+  var prevUser=coachCtx.lastUser;
+  coachCtx.lastUser=t;
 
-  var ageMatch=t.match(/(?:בן|הגיל שלי|אני)\s*(\d{1,2})\b/);
-  if(ageMatch && has("בן","גיל","אני")){
+  /* "לא הבנת אותי" — own it, repeat back, ask again properly. */
+  if(has(["לא הבנת","לא לזה התכוונתי","אתה לא מקשיב","לא מקשיב","לא הבנת אותי","מה אתה מדבר"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"צודק, פספסתי אותך. לא רוצה לנחש שוב.\nתגיד לי במשפט אחד מה בדיוק מפריע לך, או בחר:",
+      actions:coachQr(["אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
+  }
+
+  /* An answer to the question we just asked wins over keyword matching,
+     unless it is clearly a brand-new explicit request. */
+  var explicitNew=has(["מה להתאמן","אימון היום","תרגיל ל","תרגילים ל","איך משפרים","מה הסטטיסטיקה","כמה קלעתי"]);
+  if(coachCtx.pending&&!explicitNew){
+    var pendingReply=coachPendingReply(t);
+    if(pendingReply) return pendingReply;
+  }
+
+  /* Bare כן / לא with nothing pending: ask כן למה, never praise. */
+  if(t==="כן"||t==="לא"||t==="בסדר"||t==="אוקיי"||t==="אוקי"){
+    return {text:"״"+t+"״ למה בדיוק? ספר לי מה קורה במשחק שלך, או בחר ממה שמפריע לך:",
+      actions:coachQr(["אין לי ביטחון","קשה לי בימין","השלשות לא נכנסות","מה להתאמן היום?"])};
+  }
+  if(has(["עוד תרגיל","תרגיל אחר","עוד אחד","תן לי עוד","עוד"])&&t.length<30){
+    var more=coachTopicDrills();
+    if(more) return {text:"הנה עוד מאותו נושא שדיברנו עליו, לא סתם תרגילים אחרים:",drills:more,
+      actions:coachQr(["מה להתאמן היום?"])};
+    return {text:"עוד ממה? תגיד לי על מה דיברנו מבחינתך: ביטחון, ימין, שלשות או כדרור?",
+      actions:coachQr(["ביטחון","יד ימין","שלשות","כדרור"])};
+  }
+  if((t==="למה"||t==="למה?"||has(["למה זה","איך עושים את זה","איך בדיוק"]))&&coachCtx.topic){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    if(coachCtx.topic==="confidence")
+      return {text:"כי ביטחון לא בא מלחשוב ״אני טוב״. הוא בא מהוכחות קטנות: מהלך אחד שעבד במשחק, זריקה אחת שלקחת בלי היסוס.\nלכן בונים מהלך אחד בטוח באימון, לוקחים אותו למשחק במטרה קטנה אחת, ומשם זה גדל.",
+        drills:coachByTag("הטעיית היסוס",2)};
+    if(coachCtx.topic==="right")
+      return {text:"כי שומר טוב סוגר לך את הצד החזק בכוונה. אם ימין לא אמיתית, הוא כבר ניצח לפני שהתחלת.\nימין חזקה לא צריכה להיות כמו שמאל, היא צריכה להיות מספיק טובה כדי שהוא יפחד לסגור אותך.",
+        drills:coachByTag("יד ימין",2)};
+    return {text:"כי במשחק אין זמן לחשוב באמצע מהלך. מה שמתאמנים עליו עד שהוא בא לבד, זה מה שיוצא תחת לחץ.\nרוצה שאתן לך את התרגיל הבא לזה?",
+      actions:coachQr(["תן לי תרגיל לזה","מה להתאמן היום?"])};
+  }
+  if(has(["תן לי תרגיל לזה","תרגיל לזה"])&&coachCtx.topic){
+    var forTopic=coachTopicDrills();
+    if(forTopic) return {text:"הנה, בדיוק למה שדיברנו עליו:",drills:forTopic};
+  }
+
+  var ageMatch=t.match(/(?:בן|הגיל שלי|אני בן)\s*(\d{1,2})\b/);
+  if(ageMatch){
     var age=parseInt(ageMatch[1],10);
     if(age>=4&&age<=99){
       if(a){ a.age=age; save(); }
-      return {text:"רשמתי, גיל "+age+"."+(a?" התוכנית שלך עודכנה לפי הגיל הזה.":" כשתבנה תוכנית אישית, זה הגיל שנשתמש בו."),
-        actions:a?[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+      return {text:"רשמתי, גיל "+age+"."+(a?" התוכנית שלך עודכנה לפי הגיל הזה.":" כשתבנה תוכנית אישית, זה הגיל שנשתמש בו.")+
+        "\nומה הכי מפריע לך במשחק עכשיו?",
+        actions:coachQr(["אין לי ביטחון","קשה לי בימין","השלשות לא נכנסות","מה להתאמן היום?"])};
     }
   }
-  if(has("מה אתה יכול","מי אתה","מה אתה יודע","עזרה")){
-    return {text:"אני המאמן של Top Player. אני מכיר את 60 התרגילים באתר, את התוכנית האישית שלך ואת הנתונים שלך.\nאפשר לשאול אותי:\n• מה להתאמן היום?\n• איך משפרים שלשות / כדרור / יד חלשה?\n• מה הסטטיסטיקה שלי?\n• מה עושים כשמפחדים לטעות במשחק?"};
+  if(has(["מה אתה יכול","מי אתה","מה אתה יודע"])){
+    return {text:"אני המאמן של Top Player. אני לא עונה תשובות מוכנות: תספר לי מה קורה במשחק שלך, אשאל אותך שאלה או שתיים, ואתאים לך תרגילים למה שענית.\nלמשל תכתוב: ״אין לי ביטחון״, ״המאמן צועק עליי״, או ״קשה לי בימין״."};
   }
-  if(has("שלום","היי","אהלן","מה קורה","בוקר טוב","ערב טוב")&&t.length<25){
-    return {text:"היי! מוכן לעבוד?\nשאל אותי מה להתאמן היום, או ספר לי מה קשה לך במשחק ואמצא לך תרגיל בדיוק לזה.",
-      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  if(has(["שלום","היי","אהלן","מה קורה","בוקר טוב","ערב טוב"])&&t.length<25){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"היי. מה קורה במשחק שלך עכשיו: משהו מפריע לך, או שבאת לקחת אימון?",
+      actions:coachQr(["אין לי ביטחון","קשה לי בימין","מה להתאמן היום?"])};
   }
-  if(has("תודה","אחלה","מעולה","טוב מאוד")&&t.length<30){
-    return {text:"בכיף. עכשיו למגרש: האימון הבא הוא מה שמשנה, לא הדיבור עליו.",
-      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  if(has(["תודה"])&&t.length<30){
+    return {text:"בכיף. אבל הדיבור לא משנה את המשחק, האימון הבא כן.\nרוצה את האימון של היום?",
+      actions:coachQr(["כן, מה להתאמן היום?","לא עכשיו"])};
   }
-  if(has("כואב","פציעה","שבר","קרסול","ברך","גב")){
-    var painDrills=has("קרסול")?["ankle-strength","bulgarian-split"]:has("ברך")?["bulgarian-split","ankle-strength"]:["core-rotation","bulgarian-split"];
-    return {text:"קודם כל: אם יש כאב חד, נפיחות או שהכאב חוזר, עוצרים ומדברים עם מבוגר, רופא או פיזיותרפיסט. לא מתאמנים דרך כאב חד.\nאם חזרת מפציעה וקיבלת אישור לשחק, חוזרים בהדרגה: מחזקים את האזור, מורידים קפיצות ונחיתות קשות בהתחלה, ומעלים עומס לאט.\nאלה תרגילי חיזוק שמתאימים לחזרה זהירה:",
+
+  /* Pain first, always specific about what they said. */
+  if(has(["כואב","פציעה","שברתי","שבר ב","קרסול","ברך כואבת","גב כואב"])){
+    coachSet("pain",null,null);
+    var painDrills=has(["קרסול"])?["ankle-strength","bulgarian-split"]:has(["ברך"])?["bulgarian-split","ankle-strength"]:["core-rotation","bulgarian-split"];
+    return {text:"שמעתי: ״"+coachEcho(t)+"״.\nקודם כל: אם יש כאב חד, נפיחות או שהכאב חוזר, עוצרים ומדברים עם מבוגר, רופא או פיזיותרפיסט. לא מתאמנים דרך כאב חד.\nאם חזרת מפציעה וקיבלת אישור לשחק, חוזרים בהדרגה ומחזקים את האזור. אלה תרגילי חיזוק לחזרה זהירה:",
       drills:painDrills.filter(function(id){return !!drillById(id);})};
   }
-  if(has("מפחד","פחד","ביטחון","צועק","לטעות","מהסס","לחץ במשחק","מתבייש","לא מעז")){
-    return {text:"זה נורמלי, וזה לא אומר שאתה לא טוב. שחקנים טובים מפחדים לטעות כשהם חוזרים מפציעה או כשהמאמן צועק.\nשלושה דברים שעוזרים במשחק:\n1. החלטה מיד כשמקבלים כדור: קליעה, חדירה או מסירה. ההיסוס הוא מה שיוצר טעויות.\n2. מטרה קטנה לכל כניסה למגרש, למשל: שתי חדירות חזקות. לא ״לשחק מושלם״.\n3. טעית? המהלך הבא. אף אחד לא זוכר את הטעות חוץ ממך.\nובאימון בונים את הביטחון עם מהלך אחד שאתה סומך עליו:",
-      drills:coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1))};
+
+  /* A game story with numbers in it: answer the numbers, not a template. */
+  var ptsMatch=t.match(/(\d+)\s*(?:נקודות|נקודה|נק׳|נק')/)||(has(["נקודה אחת"])?[null,"1"]:has(["שתי נקודות"])?[null,"2"]:null);
+  var minsMatch=t.match(/(\d+)\s*(?:דקות|דקה|דק׳)/);
+  if(has(["משחק","שיחקתי","היום","אתמול"])&&(ptsMatch||minsMatch)){
+    var pts=ptsMatch?parseInt(ptsMatch[1],10):null;
+    var minsPlayed=minsMatch?parseInt(minsMatch[1],10):null;
+    coachSet("confidence","game-story","game-bad");
+    var story="שמעתי אותך: "+(pts!==null?(pts===1?"נקודה אחת":pts+" נקודות"):"")+(pts!==null&&minsPlayed!==null?" ב-":"")+(minsPlayed!==null?minsPlayed+" דקות":"")+".";
+    if(pts!==null&&pts<=3)
+      story+="\nזה לא אומר שאתה לא יודע לקלוע. בדרך כלל זה אומר שלא לקחת מספיק זריקות, או שלקחת אותן בהיסוס.";
+    else if(pts!==null&&pts>=15)
+      story+="\nזה משחק התקפי אמיתי. עכשיו השאלה היא מה עבד שם, כדי לחזור על זה גם במשחק הבא.";
+    if(minsPlayed!==null&&minsPlayed<=10)
+      story+="\nוב-"+minsPlayed+" דקות קשה להיכנס לקצב, כל מהלך מרגיש כמו מבחן.";
+    story+="\nמה הכי הפריע לך במשחק הזה: שלא קלעתי, שלא שיחקתי הרבה, טעויות, או הביטחון?";
+    return {text:story,actions:coachQr(["לא קלעתי","לא שיחקתי הרבה","טעויות","הביטחון"])};
   }
-  if(has("סטטיסט","כמה קלעתי","אחוז","התקדמות שלי","רמה שלי","כמה אימונים")){
+  if(has(["שיחקתי גרוע","משחק גרוע","היה לי משחק רע","שיחקתי רע","הפסדנו"])){
+    coachSet("confidence",null,"game-bad");
+    return {text:"משחק גרוע יושב בראש, אני מבין. אבל ״גרוע״ זה כללי מדי כדי לתקן.\nמה הכי הפריע לך בו: שלא קלעתי, שלא שיחקתי הרבה, טעויות, או הביטחון?",
+      actions:coachQr(["לא קלעתי","לא שיחקתי הרבה","טעויות","הביטחון"])};
+  }
+  if(has(["שיחקתי טוב","משחק טוב","היה לי משחק טוב","ניצחנו","קלעתי הרבה"])){
+    coachSet("confidence","good-game",null);
+    return {text:"משחק טוב לא קורה במקרה. מה עבד לך שם: לקחת זריקות בלי היסוס, חדרת חזק, או שההגנה שלך נתנה לך ביטחון?\nתגיד לי מה עבד, ונבנה את האימון הבא סביב זה.",
+      actions:coachQr(["לקחתי זריקות בלי היסוס","חדרתי חזק","ההגנה נתנה לי ביטחון","מה להתאמן היום?"])};
+  }
+  if(has(["לקחתי זריקות בלי היסוס","חדרתי חזק","ההגנה נתנה לי ביטחון"])){
+    coachSet("confidence","good-game",null);
+    return {text:"אז זה המפתח שלך: ״"+coachEcho(t)+"״. ככה אתה משחק כשאתה לא מהסס.\nמטרה למשחק הבא: לחזור על בדיוק אותו דבר בכוונה, מהמהלך הראשון, לא לחכות שזה יקרה לבד.\nובאימון מחזקים את זה:",
+      drills:coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1)),
+      actions:coachQr(["מה להתאמן היום?"])};
+  }
+
+  /* Feelings: reflect, then ask what it is actually about. */
+  if(has(["עצוב","באסה","מתוסכל","נשבר לי","אין לי חשק","רוצה לפרוש","לוותר על כדורסל","שונא כדורסל","אני גרוע","אני לא טוב","לא טוב מספיק"])){
+    coachSet("feel",null,"feel-why");
+    return {text:"שמעתי אותך, וזה לא משהו שפותרים במשפט מוטיבציה.\nתגיד לי מה זה בעיקר: המשחק האחרון, המאמן, או שהזריקות לא נכנסות?",
+      actions:coachQr(["המשחק האחרון","המאמן","הזריקות לא נכנסות"])};
+  }
+
+  /* Confidence, in all the ways a player actually says it.
+     A bare "ביטחון" is a request for help with confidence,
+     never a reason to say "כל הכבוד". */
+  var bareConfidence=coachShort(t)==="ביטחון"||coachShort(t)==="הביטחון"||(t.length<=20&&has(["ביטחון"])&&!has(["איך","יש לי ביטחון","עם ביטחון","אין לי","חסר","מפחד"]));
+  if(bareConfidence||has(["אין לי ביטחון","חסר לי ביטחון","ביטחון עצמי","לא בטוח בעצמי","מפחד לטעות","פחד לטעות","לא מעז","מתבייש","מהסס","היסוס במשחק","אני מפחד","מפחד"])){
+    coachSet("confidence",null,"confidence-where");
+    if(bareConfidence)
+      return {text:"הבנתי, ביטחון. לא אגיד לך סתם ״יהיה בסדר״, כי זה תלוי איפה הוא נופל.\nאיפה בדיוק: כשאתה צריך לקחת זריקה, לחדור, או בגלל שהמאמן צועק?",
+        actions:coachQr(["בזריקה","בחדירה","בגלל המאמן"])};
+    return {text:"שמעתי: ״"+coachEcho(t)+"״. זה לא אומר שאתה לא טוב, זה אומר שברגע האמת הראש עוצר אותך.\nכדי להתאים לך את זה בדיוק: הביטחון נופל בזריקה, בחדירה, או בגלל המאמן?",
+      actions:coachQr(["בזריקה","בחדירה","בגלל המאמן"])};
+  }
+  if(has(["איך בונים ביטחון","איך משפרים ביטחון","איך מקבלים ביטחון","לבנות ביטחון"])){
+    coachSet("confidence",null,"confidence-where");
+    return {text:"ביטחון בונים מהוכחות קטנות, לא מדיבורים: מהלך אחד בטוח באימון, מטרה קטנה אחת במשחק, וחזרה על זה.\nאבל קודם תגיד לי איפה הוא נופל לך: בזריקה, בחדירה, או בגלל המאמן?",
+      actions:coachQr(["בזריקה","בחדירה","בגלל המאמן"])};
+  }
+  if(has(["מאמן צועק","המאמן צועק","צועק עליי","צועק עלי","מוריד אותי","הוריד אותי","ספסל"])){
+    coachSet("confidence","confidence-coach","coach-reaction");
+    return {text:"שמעתי: ״"+coachEcho(t)+"״. כשזה בראש, משחקים זהיר ומוסרים במקום לתקוף.\nהוא רק צועק, או גם מוריד אותך לספסל אחרי טעות?",
+      actions:coachQr(["מוריד אותי לספסל","רק צועק","גם וגם"])};
+  }
+  if(has(["באימון אני טוב","באימון זה עובד","באימון בסדר","במשחק לא"])){
+    coachSet("confidence","confidence-game",null);
+    return {text:"באימון עובד ובמשחק לא — המיומנות קיימת, היא פשוט לא עומדת עדיין בלחץ של שומר, מאמן ותוצאה.\nלכן האימון צריך להרגיש כמו משחק: קצב גבוה, החלטה מיד, בלי לעצור אחרי החטאה.",
+      drills:coachByCat("moves",2).concat(coachByCat("shooting",1)),
+      actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+  }
+
+  /* Short vague nouns: ask what exactly, do not dump drills. */
+  var bare=coachShort(t);
+  if(bare==="שלשות"||bare==="שלשה"||has(["השלשות לא נכנסות","לא קולע שלשות","קשה לי בשלשות"])){
+    coachSet("threes",null,"threes-detail");
+    return {text:"שלשות, הבנתי. אבל יש כמה סוגי בעיות, וכל אחת מתקנים אחרת.\nאיך הן מחטיאות אצלך: קצרות, פוגעות בצד, רק בעייפות, או מול שומר שסוגר?",
+      actions:coachQr(["קצרות","פוגעות בצד","רק בעייפות","מול שומר שסוגר"])};
+  }
+  if(bare==="כדרור"||bare==="שליטה"||has(["קשה לי בכדרור","הכדור בורח לי","מסתכל על הכדור","מבט למטה"])){
+    coachSet("handles",null,"handles-detail");
+    return {text:"כדרור, אוקיי. מה בדיוק קורה: הכדור בורח לך, אתה מסתכל עליו למטה, שומר לוחץ וחוטף, או שהקרוס לא מזיז את השומר?",
+      actions:coachQr(["הכדור בורח לי","אני מסתכל על הכדור","שומר לוחץ עליי","הקרוס לא מזיז שומר"])};
+  }
+  if(bare==="ימין"||bare==="יד ימין"||has(["קשה לי בימין","קשה לי ביד ימין","יד חלשה"])){
+    coachSet("right",null,"right-detail");
+    return {text:"יד ימין, הבנתי. מה הכי קשה בה: הכדרור, החדירה, העלייה לקליעה, או הסיום בצבע?",
+      actions:coachQr(["הכדרור בימין","החדירה בימין","העלייה לקליעה בימין","הסיום בימין"])};
+  }
+  if(bare==="הגנה"||has(["קשה לי בהגנה","עוברים אותי","שומר גרוע"])){
+    coachSet("defense",null,null);
+    return {text:"הגנה, אוקיי. מי שעובר אותך בדרך כלל עושה את זה בצעד ראשון, אז עובדים על עמידה נמוכה, צעדי החלקה בלי להצליב רגליים, וסגירה מהירה לקלע.\nאלה התרגילים:",
+      drills:coachByCat("defense",3),
+      actions:coachQr(["תן לי עוד תרגיל"])};
+  }
+
+  if(has(["סטטיסט","כמה קלעתי","אחוז","התקדמות שלי","רמה שלי","כמה אימונים"])){
     var m=metrics(), xp=totalXp(m), lvl=levelOf(xp);
     var pct=m.totalShots?Math.round(m.totalMakes/m.totalShots*100):0;
     if(!m.sessions) return {text:"עוד אין לך אימונים רשומים, אז אין סטטיסטיקה עדיין.\nהאימון הראשון הוא ההתחלה. אחריו אוכל להגיד לך בדיוק כמה קלעת ואיפה אתה משתפר.",
-      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+      actions:coachQr(["מה להתאמן היום?"])};
     return {text:"הנה המספרים שלך:\nרמה "+lvl+" · "+xp+" XP\n"+m.sessions+" אימונים · "+m.totalMakes+" קליעות מתוך "+m.totalShots+" זריקות ("+pct+"%)\nרצף הכי ארוך: "+m.bestStreak+" קליעות · "+m.dayStreak+" ימים ברצף\nהמספר שהכי שווה לעקוב אחריו הוא האחוזים לאורך שבועות, לא יום אחד חם.",
       actions:[{label:"לדף ההתקדמות",fn:"go('progress')"}]};
   }
-  if(has("מה להתאמן","אימון היום","מה לעשות היום","תוכנית","מה האימון","אימון שלי")){
-    var plan=planDrills();
-    if(!plan) return {text:"עוד אין לך תוכנית אישית, אז אני לא יודע מה בדיוק מתאים לך.\n11 שאלות קצרות ואבנה לך אימון לפי הגיל, העמדה ומה שקשה לך.",
-      actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
-    var mins=plan.reduce(function(s,d){return s+d.minutes;},0);
-    var done=doneTodayIds();
-    var left=plan.filter(function(d){return !done[d.id];});
-    var intro=left.length===0
-      ? "סיימת היום את כל התוכנית. כל הכבוד.\nאם עוד יש כוח, קח תרגיל אחד מהרשימה ועשה אותו שוב, או נוח ותן לגוף להתאושש."
-      : "האימון שלך היום: "+plan.length+" תרגילים, כ-"+mins+" דקות."+
-        (a&&a.note?"\nהתחשבתי גם במה שכתבת: ״"+a.note+"״":"")+
-        "\nמתחילים מהראשון ועוברים תרגיל־תרגיל. אלה הראשונים:";
-    return {text:intro,
-      drills:(left.length?left:plan).slice(0,3).map(function(d){return d.id;}),
-      actions:[{label:"התחל את האימון שלי",fn:"startPlan()"}]};
+  if(has(["מה להתאמן","אימון היום","מה לעשות היום","מה האימון","אימון שלי","כן, מה להתאמן"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return coachTodayReply();
   }
-  if(has("הטעיית היסוס","היסוס")){
-    return {text:"הטעיית היסוס עובדת רק עם המשך מיד: קרוס וחדירה, סטפ־בק וקליעה, או המשך לאותו צד.\nהטעות הכי נפוצה היא לעצור באמצע וללכת לאט אחריה. השומר מתאושש וסוגר אותך.\nתתאמן על שלושת ההמשכים עד שההחלטה באה לבד:",
-      drills:coachByTag("הטעיית היסוס",3)};
+  if(has(["לא עכשיו"])&&t.length<20){
+    return {text:"בסדר, לא עכשיו. כשתרצה, תכתוב לי מה מפריע לך במשחק או ״מה להתאמן היום״."};
   }
-  if(has("יד ימין","ימין","יד חלשה","היד החלשה")){
+
+  /* Explicit skill requests: answer directly, tailored to the phrasing,
+     and end with a follow-up the player can actually answer. */
+  if(has(["הטעיית היסוס"])){
+    coachSet("hesitation",null,null);
+    return {text:"הטעיית היסוס עובדת רק עם המשך מיד: קרוס וחדירה, סטפ־בק וקליעה, או המשך לאותו צד.\nהטעות הכי נפוצה היא לעצור באמצע וללכת לאט אחריה, ואז השומר מתאושש.\nמתאמנים על שלושת ההמשכים עד שההחלטה באה לבד:",
+      drills:coachByTag("הטעיית היסוס",3),
+      actions:coachQr(["תן לי עוד תרגיל"])};
+  }
+  if(has(["יד ימין","ימין","יד חלשה","היד החלשה"])){
     var weak=a?a.weakHand:null;
-    return {text:"יד חלשה מתחזקת רק כשהיא עובדת כל אימון, לא פעם בשבוע.\nהכללים: כדרור נמוך וצמוד לגוף, דחיפה מלמעלה עם האצבעות (לא מהצד, זה מה שזורק את הכדור הצידה), ומבט למעלה כל הזמן.\n"+(weak==="ימין"?"לפי התוכנית שלך ימין היא היד החלשה, אז אלה בדיוק בשבילך:":"אלה התרגילים ליד ימין:"),
-      drills:coachByTag("יד ימין",3)};
+    coachSet("right",null,"right-detail");
+    return {text:"יד חלשה מתחזקת רק כשהיא עובדת כל אימון, לא פעם בשבוע: כדרור נמוך וצמוד, דחיפה מלמעלה עם האצבעות, מבט למעלה."+
+      (weak==="ימין"?"\nלפי התוכנית שלך ימין היא היד החלשה, אז זה בדיוק הנושא שלך.":"")+
+      "\nמה הכי קשה לך בה: הכדרור, החדירה, העלייה לקליעה, או הסיום?",
+      actions:coachQr(["הכדרור בימין","החדירה בימין","העלייה לקליעה בימין","הסיום בימין"])};
   }
-  if(has("יד שמאל","שמאל")){
+  if(has(["יד שמאל","שמאל"])){
+    coachSet("handles",null,null);
     return {text:"לשמאל עובדים בדיוק כמו לימין: נמוך, צמוד, מבט למעלה, וסיומים וקליעות מהצד הזה.\nכששתי הידיים חזקות, השומר לא יודע לאן תלך.",
       drills:coachPick(DRILLS.filter(function(d){return d.id.indexOf("left")>=0||d.tags.indexOf("יד ימין")<0&&d.cat==="handles";}),3)};
   }
-  if(has("שלשה","שלשות","מעבר לקשת")){
-    return {text:"שלשות משתפרות משלושה דברים: רגליים מוכנות לפני התפיסה, שחרור מהיר, ואותה טכניקה גם בעייפות.\nאל תזרוק רק בעמידה נוחה. במשחק הזריקה באה בתנועה, עם שומר שסוגר עליך.\nאלה התרגילים:",
-      drills:coachByTag("שלשות",3)};
+  if(has(["שלשה","שלשות","מעבר לקשת"])){
+    coachSet("threes",null,"threes-detail");
+    return {text:"לשלשות עובדים על רגליים מוכנות לפני התפיסה, שחרור מהיר, ואותה טכניקה גם בעייפות. לא רק זריקות נוחות בעמידה.\nאלה התרגילים. ואיך הן מחטיאות אצלך בדרך כלל: קצרות או פוגעות בצד?",
+      drills:coachByTag("שלשות",3),
+      actions:coachQr(["קצרות","פוגעות בצד","תן לי עוד תרגיל"])};
   }
-  if(has("עונשין")){
+  if(has(["השלשות שלי קצרות"])){
+    coachSet("threes","threes-detail",null);
+    return {text:"שלשות קצרות זה כוח מהרגליים ותזמון: כיפוף ברכיים, עלייה עם הכדור ביחד, שחרור בנקודה הגבוהה. לא דחיפה מהחזה.",
+      drills:coachPick(DRILLS.filter(function(d){return d.id==="catch-shoot"||d.id==="around-arc"||d.id==="corner-three";}),3)};
+  }
+  if(has(["עונשין"])){
+    coachSet("shooting",null,null);
     return {text:"עונשין זה שגרה קבועה: אותם כדרורים, אותה נשימה, אותו מבט, בכל זריקה.\nומתאמנים גם עם דופק גבוה, כי בסוף משחק לא זורקים רעננים.",
       drills:coachByTag("עונשין",2)};
   }
-  if(has("סטפ","סטפ־בק","סטפבק")){
+  if(has(["סטפ־בק","סטפבק","סטפ בק"])){
+    coachSet("moves",null,null);
     return {text:"סטפ־בק עובד רק אם החדירה מפחידה. קודם מוכרים חדירה חזקה לצבע, ורק אז בורחים אחורה.\nנחיתה מאוזנת ושחרור מיד, לפני שהשומר מתאושש.",
       drills:coachByTag("סטפ־בק",3)};
   }
-  if(has("קרוס")){
-    return {text:"קרוס טוב הוא נמוך, מהיר, ועם רגליים: הרגל החיצונית דוחפת, היד מעבירה, והיציאה מתפוצצת קדימה.\nקרוס בלי הטעיית כתף ובלי יציאה לא מזיז שומר טוב.",
-      drills:coachByTag("קרוס",3)};
+  if(has(["קרוס"])){
+    coachSet("moves","crossover",null);
+    return {text:"קרוס טוב הוא נמוך, מהיר ועם רגליים: הטעיית כתף ורגל, כדור נמוך לצד השני, ויציאה מתפוצצת קדימה.\nקרוס בלי הטעיה ובלי יציאה לא מזיז שומר טוב.",
+      drills:coachByTag("קרוס",3),
+      actions:coachQr(["תן לי עוד תרגיל"])};
   }
-  if(has("כדרור","שליטה","הכדור בורח","מבט למטה","מסתכל על הכדור")){
-    return {text:"שליטה בכדור זה מבט למעלה, כדרור נמוך וצמוד, ושינויי קצב.\nאם הכדור בורח, בדרך כלל היד דוחפת מהצד במקום מלמעלה. דחוף עם האצבעות, קרוב לרגל.\nאלה התרגילים:",
-      drills:coachByCat("handles",3)};
+  if(has(["כדרור","שליטה"])){
+    coachSet("handles",null,"handles-detail");
+    return {text:"שליטה בכדור זה מבט למעלה, כדרור נמוך וצמוד, ושינויי קצב.\nמה הכי קשה לך: הכדור בורח, אתה מסתכל עליו, שומר לוחץ, או שהקרוס לא מזיז שומר?",
+      actions:coachQr(["הכדור בורח לי","אני מסתכל על הכדור","שומר לוחץ עליי","הקרוס לא מזיז שומר"])};
   }
-  if(has("סיומ","לייאפ","צבע","פלואטר","יורו")){
+  if(has(["סיומ","לייאפ","פלואטר","יורו"])){
+    coachSet("finishing",null,null);
     return {text:"סיומים בצבע: מהירות, סיום גבוה ומהיר, ובשתי הידיים.\nמול גבוהים הפלואטר והיורו־סטפ הם התשובה, לא לרוץ לתוך הידיים שלהם.",
       drills:coachByCat("finishing",3)};
   }
-  if(has("אחד על אחד","1 על 1","לעבור שומר","שומר צמוד","שומר לוחץ")){
-    return {text:"אחד על אחד זה מכירה והחלטה מיד.\nמוכרים כיוון עם כתף ורגל, ואז מתפוצצים. שומר טוב לא נופל להטעיה איטית, אז המהירות וההטעיה באות ביחד.",
-      drills:coachByCat("moves",3)};
+  if(has(["אחד על אחד","1 על 1","לעבור שומר","שומר צמוד","שומר לוחץ"])){
+    coachSet("moves",null,null);
+    return {text:"אחד על אחד זה מכירה והחלטה מיד: מוכרים כיוון עם כתף ורגל, ואז מתפוצצים.\nשומר טוב לא נופל להטעיה איטית, אז המהירות וההטעיה באות ביחד.",
+      drills:coachByCat("moves",3),
+      actions:coachQr(["תן לי עוד תרגיל"])};
   }
-  if(has("הגנה","לשמור","קלוז")){
-    return {text:"הגנה טובה זה רגליים: עמידה נמוכה, צעדי החלקה בלי להצליב רגליים, ולחץ על הכדור בלי לעשות עבירות.\nמי ששומר טוב מקבל דקות, גם ביום שהזריקה לא נכנסת.",
+  if(has(["הגנה","לשמור","קלוז"])){
+    coachSet("defense",null,null);
+    return {text:"הגנה טובה זה רגליים: עמידה נמוכה, צעדי החלקה בלי להצליב רגליים, ולחץ על הכדור בלי עבירות.\nמי ששומר טוב מקבל דקות גם ביום שהזריקה לא נכנסת.",
       drills:coachByCat("defense",3)};
   }
-  if(has("קפיצ","דאנק","כושר","מהיר","אתלט","חזק יותר","כוח")){
-    return {text:"קפיצה ומהירות בונים בהדרגה: רגליים חזקות, נחיתות נקיות, ושינה טובה. בגיל שלך זה חשוב לא פחות מהאימון.\nאל תקפוץ כל יום בעומס מלא. יום קשה, יום קל.",
+  if(has(["קפיצ","דאנק","כושר","מהיר","אתלט","חזק יותר","כוח"])){
+    coachSet("athletic",null,null);
+    return {text:"קפיצה ומהירות בונים בהדרגה: רגליים חזקות, נחיתות נקיות, ושינה טובה. בגיל שלך זה חשוב לא פחות מהאימון.\nלא קופצים כל יום בעומס מלא. יום קשה, יום קל.",
       drills:coachByCat("athletic",3)};
   }
-  if(has("קליע","זריק","קלע","אחוזים")){
+  if(has(["קליע","זריק","קלע","אחוזים"])){
+    coachSet("shooting",null,null);
     return {text:"קליעה משתפרת מחזרות בקצב משחק: בתנועה, בעייפות, ועם שחרור מהיר.\nעקוב אחרי האחוזים שלך באתר. מה שנמדד, משתפר.",
       drills:coachByCat("shooting",3),
       actions:[{label:"למעקב קליעות",fn:"go('shooting')"}]};
   }
-  if(has("עמדה","רכז","קומבו","קלע","פורוורד","סנטר")){
+  if(has(["עמדה","רכז","קומבו","קלע","פורוורד","סנטר"])){
     var pos=a?a.position:null;
     return {text:(pos?"לפי התוכנית שלך אתה "+pos+". ":"")+
-      "רכז וקומבו גארד צריכים שליטה תחת לחץ, החלטה מהירה וקליעה מכדרור.\nקלע צריך קבל וקלוע ויציאה ממסכים.\nפורוורד וסנטר צריכים סיומים בכוח, ריבאונד והגנה בצבע.\nהתוכנית שלך כבר בנויה לפי העמדה. רוצה לראות את האימון של היום?",
-      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+      "רכז וקומבו גארד צריכים שליטה תחת לחץ, החלטה מהירה וקליעה מכדרור.\nקלע צריך קבל וקלוע ויציאה ממסכים.\nפורוורד וסנטר צריכים סיומים בכוח, ריבאונד והגנה בצבע.\nהתוכנית שלך כבר בנויה לפי העמדה. רוצה את האימון של היום?",
+      actions:coachQr(["מה להתאמן היום?"])};
   }
-  if(has("אוכל","תזונה","לישון","שינה","גובה","לגדול")){
+  if(has(["אוכל","תזונה","לישון","שינה","גובה","לגדול"])){
     return {text:"בגיל ההתבגרות שינה ואוכל הם חלק מהאימון: 8–10 שעות שינה, חלבון בכל ארוחה, ומים לאורך היום.\nאי אפשר לשלוט בגובה, אבל אפשר לשלוט בכוח, במהירות ובמיומנות. שם מנצחים."};
   }
-  if(has("מוטיבציה","אין לי כוח","עייף","לוותר","משעמם")){
-    return {text:"ימים בלי חשק יש לכולם. הסוד הוא לא לחכות למוטיבציה, אלא לעשות אימון קצר אחד.\n20 דקות של עבודה אמיתית שוות יותר משעה של חצי כוח.\nבוא נתחיל מהאימון של היום, ותראה איך החשק מגיע תוך כדי.",
-      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  if(has(["מוטיבציה","אין לי כוח","עייף","לוותר","משעמם"])){
+    coachSet("feel",null,"plan-today-yes");
+    return {text:"שמעתי: ״"+coachEcho(t)+"״. בימים כאלה לא מחכים לחשק, עושים אימון קצר אחד ורואים אם החשק מגיע תוך כדי.\nרוצה שאתן לך את האימון של היום, או משהו קצר של 20 דקות?",
+      actions:coachQr(["מה להתאמן היום?","לא עכשיו"])};
   }
-  /* free search inside the drill library */
+
+  /* Free search inside the drill library, tied to their words. */
   var words=t.split(/\s+/).filter(function(w){return w.length>=3;});
   var found=DRILLS.filter(function(d){
     var hay=d.name+" "+d.hook+" "+d.tags.join(" ")+" "+categoryLabel(d.cat);
     return words.some(function(w){return hay.indexOf(w)>=0;});
   });
-  if(found.length){
-    return {text:"מצאתי לך תרגילים שמתאימים למה שכתבת. לחץ על תרגיל כדי לראות הסבר מלא ואיך עושים אותו:",
+  if(found.length&&has(["תרגיל","איך","מה עושים","אימון"])){
+    return {text:"לפי מה שכתבת, ״"+coachEcho(t)+"״, אלה התרגילים שהכי מתאימים. לחץ על תרגיל להסבר מלא:",
       drills:coachPick(found,3)};
   }
-  if(a&&hardestText(a)){
-    var firstHard=(Array.isArray(a.hardest)?a.hardest[0]:a.hardest);
-    var cat=HARDEST_CATEGORY[firstHard]||"handles";
-    return {text:"לא בטוח שהבנתי, אבל אני יודע שקשה לך "+hardestText(a)+".\nאז הנה תרגילים בדיוק לזה. אפשר גם לשאול אותי: מה להתאמן היום, איך משפרים שלשות, או מה הסטטיסטיקה שלי.",
-      drills:coachByCat(cat,3)};
-  }
-  return {text:"לא בטוח שהבנתי. נסה לשאול אותי למשל:\n• מה להתאמן היום?\n• איך משפרים שלשות?\n• תרגיל ליד ימין\n• אני מפחד לטעות במשחק",
-    actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+
+  /* Fallback: repeat their words back and ask, never guess a template. */
+  coachSet(coachCtx.topic,coachCtx.detail,null);
+  return {text:"כתבת: ״"+coachEcho(t)+"״.\nאני לא רוצה לענות לך תשובה מוכנה שלא קשורה לזה. תגיד לי למה זה הכי קרוב, או כתוב במשפט אחד מה מפריע לך במשחק:",
+    actions:coachQr(["אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
 }
 
 /* ---------- progress ---------- */
