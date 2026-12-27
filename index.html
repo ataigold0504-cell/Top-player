@@ -104,8 +104,8 @@ h2.sec{font-size:clamp(24px,6.5vw,34px);font-weight:900;margin:30px 0 4px}
 nav{position:fixed;bottom:0;right:0;left:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
   border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(19,38,94,.06);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-nav .row{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-nav button{background:none;color:var(--muted);font-weight:800;font-size:13px;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;position:relative}
+nav .row{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav button{background:none;color:var(--muted);font-weight:800;font-size:12.5px;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;position:relative}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--orange)}
 nav button.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange)}
@@ -166,6 +166,40 @@ video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-
 .q-opt.on .box{background:var(--orange);border-color:var(--orange)}
 .quiz-next{position:sticky;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   margin-top:8px;box-shadow:0 12px 28px rgba(255,90,0,.35)}
+.q-input{width:100%;background:var(--card);border:2px solid var(--line);border-radius:20px;color:var(--ink);
+  font-family:inherit;outline:none;box-shadow:var(--shadow)}
+.q-input:focus{border-color:var(--orange)}
+.q-input.age{font-size:52px;font-weight:900;text-align:center;padding:18px 12px;direction:ltr}
+.q-input.note{font-size:18px;font-weight:600;line-height:1.55;padding:18px;min-height:150px;resize:vertical}
+.q-input::placeholder{color:var(--muted);font-weight:600}
+.q-error{color:var(--bad);font-weight:800;min-height:24px;margin:10px 2px 0}
+/* coach bot */
+.coach-card{display:flex;gap:14px;align-items:center;width:100%;text-align:right;background:linear-gradient(140deg,#162c6b,var(--navy) 60%,#0d1c47);
+  color:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 14px 32px rgba(19,38,94,.25);margin-top:14px}
+.coach-card .face{flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:var(--orange);display:grid;place-items:center}
+.coach-card .face svg{width:32px;height:32px}
+.coach-card h3{margin:0 0 3px;font-size:20px;font-weight:900}
+.coach-card p{margin:0;color:#c9d5f5;font-weight:600;line-height:1.45}
+.coach-card .go{margin-inline-start:auto;flex:0 0 auto;background:#fff;color:var(--navy);font-weight:900;border-radius:999px;padding:9px 16px}
+.chat-log{display:flex;flex-direction:column;gap:10px;padding:6px 0 14px}
+.msg{max-width:86%;padding:13px 16px;border-radius:20px;line-height:1.6;font-weight:600;white-space:pre-wrap;word-break:break-word}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-start-start-radius:6px;box-shadow:var(--shadow)}
+.msg.user{align-self:flex-end;background:var(--orange);color:#fff;border-start-end-radius:6px}
+.msg.typing{color:var(--muted);letter-spacing:3px;font-weight:900}
+.msg-drills{display:flex;flex-direction:column;gap:8px;align-self:flex-start;width:min(86%,520px)}
+.msg-drill{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff1e8;border:1.5px solid rgba(255,90,0,.35);
+  color:var(--ink);border-radius:16px;padding:12px 14px;font-weight:800;font-size:15.5px}
+.msg-drill small{display:block;color:var(--muted);font-weight:700}
+.msg-drill .arr{margin-inline-start:auto;color:var(--orange);font-weight:900;font-size:19px}
+.msg-actions{display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start}
+.msg-actions button{background:var(--navy);color:#fff;font-weight:900;border-radius:999px;padding:11px 18px;font-size:15px}
+.chat-bar{position:sticky;bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;gap:9px;background:rgba(238,241,247,.95);backdrop-filter:blur(8px);padding:10px 0 4px;z-index:5}
+.chat-bar input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;color:var(--ink);
+  font-size:17px;font-weight:600;padding:14px 19px;outline:none;box-shadow:var(--shadow)}
+.chat-bar input:focus{border-color:var(--orange)}
+.chat-bar button{flex:0 0 auto;background:var(--orange);color:#fff;font-weight:900;font-size:16px;border-radius:999px;padding:14px 22px;
+  box-shadow:0 8px 20px rgba(255,90,0,.28)}
 /* progress */
 .chart{display:flex;align-items:flex-end;gap:5px;height:130px;padding-top:10px}
 .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -1348,12 +1382,41 @@ function planWeekDays(daysPerWeek) {
       return ["ראשון", "שלישי", "חמישי"];
   }
 }
+function ageNumber(answers) {
+  if (!answers) return null;
+  if (typeof answers.age === "number") return answers.age;
+  const n = parseInt(answers.age, 10);
+  if (!isNaN(n)) return n;
+  return String(answers.age || "").indexOf("12") >= 0 ? 12 : null;
+}
+function noteSignals(note) {
+  const text = String(note || "");
+  const hardest = [];
+  const pain = [];
+  const add = (list, value) => { if (!list.includes(value)) list.push(value); };
+  if (/שלש/.test(text)) add(hardest, "שלשות");
+  if (/עונשין/.test(text)) add(hardest, "עונשין");
+  if (/כדרור|שליטה|קרוס/.test(text)) add(hardest, "כדרור ושליטה");
+  if (/סיומ|לייאפ|צבע/.test(text)) add(hardest, "סיומות בצבע");
+  if (/אחד על אחד|1 על 1|אחד-על-אחד/.test(text)) add(hardest, "אחד על אחד");
+  if (/הגנה|לשמור|שומר/.test(text)) add(hardest, "הגנה");
+  if (/קפיצ|כושר|מהיר|אתלט|דאנק/.test(text)) add(hardest, "כושר וקפיצה");
+  if (!hardest.length && /קליע|זריק|קלע/.test(text)) add(hardest, "קליעה מחצי מרחק");
+  if (/קרסול/.test(text)) add(pain, "קרסול");
+  if (/ברך/.test(text)) add(pain, "ברך");
+  if (/גב/.test(text)) add(pain, "גב");
+  return { hardest, pain };
+}
 function buildPersonalPlan(answers) {
   const hasHoop = answers.place === "מגרש עם סל" || answers.place === "";
   const atHome = answers.place === "בבית";
   const eliteFirst = answers.level === "משחק בליגה" || answers.level === "מתקדם";
-  const diffCap = answers.level === "מתחיל" || answers.age === "עד 12" ? 2 : 3;
-  const painList = Array.isArray(answers.pain) ? answers.pain : answers.pain ? [answers.pain] : [];
+  const age = ageNumber(answers);
+  const diffCap = answers.level === "מתחיל" || (age !== null && age <= 12) ? 2 : 3;
+  const signals = noteSignals(answers.note);
+  let painList = Array.isArray(answers.pain) ? answers.pain.slice() : answers.pain ? [answers.pain] : [];
+  signals.pain.forEach((p) => { if (!painList.includes(p)) painList.push(p); });
+  if (signals.pain.length) painList = painList.filter((p) => p !== "אין");
   const hasPain = painList.some((p) => p !== "אין");
   const eligible = (drill) => {
     if (!hasHoop && drill.kind !== "reps")
@@ -1387,6 +1450,10 @@ function buildPersonalPlan(answers) {
     addFirstOf(["right-weak-fix", "eyes-up", "pound-right"]);
   const hardestList = (Array.isArray(answers.hardest) ? answers.hardest : answers.hardest ? [answers.hardest] : [])
     .filter((label) => HARDEST_CATEGORY[label]);
+  /* what the player typed in the last question goes first */
+  signals.hardest.slice().reverse().forEach((label) => {
+    if (!hardestList.includes(label)) hardestList.unshift(label);
+  });
   if (!hardestList.length)
     hardestList.push("כדרור ושליטה");
   const hardestCats = [...new Set(hardestList.map((label) => HARDEST_CATEGORY[label]))];
@@ -1739,7 +1806,8 @@ var NAV=[
   {id:"drills",label:"תרגילים",icon:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="currentColor" stroke-width="2"/>'},
   {id:"workouts",label:"אימונים",icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'},
   {id:"shooting",label:"קליעה",icon:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>'},
-  {id:"progress",label:"התקדמות",icon:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}
+  {id:"progress",label:"התקדמות",icon:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'},
+  {id:"coach",label:"המאמן",icon:'<path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="9.5" r="1.3" fill="currentColor"/><circle cx="12.5" cy="9.5" r="1.3" fill="currentColor"/><circle cx="16.5" cy="9.5" r="1.3" fill="currentColor"/>'}
 ];
 function renderNav(){
   $("nav").innerHTML=NAV.map(function(n){
@@ -1755,6 +1823,7 @@ function render(){
   else if(tab==="workouts") $("app").innerHTML=viewWorkouts();
   else if(tab==="shooting"){ $("app").innerHTML=viewShooting(); startFreeTimer(); }
   else if(tab==="progress") $("app").innerHTML=viewProgress();
+  else if(tab==="coach"){ $("app").innerHTML=viewCoach(); scrollChat(); }
 }
 
 /* ---------- shared bits ---------- */
@@ -1831,7 +1900,11 @@ function viewHome(){
     '<div class="card mission"><div style="flex:1"><b style="font-size:18px">משימת היום</b>'+
       '<div style="color:var(--muted);font-weight:600;margin:2px 0 10px">'+esc(mp.mission.label)+' · '+mp.value+'/'+mp.mission.target+'</div>'+
       '<div class="bar"><i style="width:'+misPct+'%"></i></div></div>'+
-      '<b style="color:var(--orange);font-size:20px">+'+mp.mission.xp+' XP</b></div>';
+      '<b style="color:var(--orange);font-size:20px">+'+mp.mission.xp+' XP</b></div>'+
+    '<button class="coach-card" onclick="go(\'coach\')"><span class="face" aria-hidden="true">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.5 5.5c4 3.5 4 9.5 0 13M18.5 5.5c-4 3.5-4 9.5 0 13"/></svg></span>'+
+      '<span><h3>שאל את המאמן</h3><p>בוט בתוך האתר שמכיר את התוכנית שלך. שאל מה להתאמן, איך משפרים יד חלשה, או כל דבר על המשחק שלך.</p></span>'+
+      '<span class="go">דבר איתו</span></button>';
   if(plan){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     html+='<h2 class="sec">התוכנית שלי</h2><p class="sec-sub">'+plan.length+' תרגילים · כ-'+mins+' דקות'+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+' · ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
@@ -1842,7 +1915,7 @@ function viewHome(){
       '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="startPlan()">התחל אימון</button>'+
       '<button class="btn ghost" onclick="openQuiz()">שנה תשובות</button></div></div>';
   } else {
-    html+='<h2 class="sec">תוכנית שבנויה עליך</h2><p class="sec-sub">10 שאלות קצרות: גיל, עמדה, יד חלשה, מה קשה לך (אפשר לבחור כמה) וכמה זמן יש לך במגרש.</p>'+
+    html+='<h2 class="sec">תוכנית שבנויה עליך</h2><p class="sec-sub">11 שאלות קצרות: גיל, עמדה, יד חלשה, מה קשה לך (אפשר לבחור כמה), כמה זמן יש לך במגרש, ובסוף תוכל לספר לנו עוד משהו.</p>'+
       '<div class="big-card"><h3>האימון שלך.<br>לא של אף אחד אחר.</h3>'+
       '<p>יד חלשה, הטעיית היסוס, קליעה בעייפות — מה שאתה צריך, ברמה שלך.</p>'+
       '<button class="btn" onclick="openQuiz()">מתחילים</button></div>';
@@ -2208,7 +2281,7 @@ function stopCam(){
 
 /* ---------- questionnaire ---------- */
 var QUESTIONS=[
-  {key:"age",q:"בן כמה אתה?",opts:["עד 12","13–14","15–16","17–18","19 ומעלה"]},
+  {key:"age",q:"מה הגיל שלך?",type:"number",placeholder:"13",hint:"מקלידים את הגיל במספר, למשל 13."},
   {key:"position",q:"באיזו עמדה אתה משחק?",opts:["רכז","קומבו גארד","קלע","פורוורד","סנטר"]},
   {key:"shootingHand",q:"באיזו יד אתה זורק?",opts:["ימין","שמאל"]},
   {key:"weakHand",q:"איזו יד חלשה יותר בכדרור?",opts:["ימין","שמאל","שתיהן חזקות"]},
@@ -2217,7 +2290,10 @@ var QUESTIONS=[
   {key:"daysPerWeek",q:"כמה ימים בשבוע אתה מתאמן לבד?",opts:[2,3,4,5,6],labels:["2","3","4","5","6"]},
   {key:"level",q:"מה הרמה שלך?",opts:["מתחיל","בינוני","מתקדם","משחק בליגה"]},
   {key:"place",q:"איפה אתה מתאמן?",opts:["מגרש עם סל","מגרש בלי סל","בבית"]},
-  {key:"pain",q:"יש משהו שכואב או פציעה שחוזרים ממנה?",multi:true,opts:["אין","קרסול","ברך","גב","אחר"]}
+  {key:"pain",q:"יש משהו שכואב או פציעה שחוזרים ממנה?",multi:true,opts:["אין","קרסול","ברך","גב","אחר"]},
+  {key:"note",q:"תרצה לספר לנו עוד משהו?",type:"text",optional:true,
+   hint:"לא חייבים. אבל אם תכתוב, התוכנית והמאמן יתחשבו בזה.",
+   placeholder:"למשל: חזרתי משבר בקרסול, אני רוצה לשפר שלשות, קשה לי מול שומר שלוחץ..."}
 ];
 function hardestText(a){
   if(!a||!a.hardest) return "";
@@ -2230,21 +2306,63 @@ function renderQuiz(keepScroll){
   var pct=Math.round(quiz.step/QUESTIONS.length*100);
   var scrollTop=keepScroll?$("screen").scrollTop:0;
   var selected=q.multi?(quiz.answers[q.key]||[]):[quiz.answers[q.key]];
+  var last=quiz.step===QUESTIONS.length-1;
+  var body="";
+  if(q.type==="number"){
+    body='<p class="sec-sub">'+esc(q.hint||"")+'</p>'+
+      '<input id="quizInput" class="q-input age" type="number" inputmode="numeric" min="4" max="99" '+
+      'placeholder="'+esc(q.placeholder||"")+'" value="'+esc(quiz.answers[q.key]==null?"":quiz.answers[q.key])+'" '+
+      'aria-label="'+esc(q.q)+'" onkeydown="if(event.key===\'Enter\')quizTypedNext()">'+
+      '<p class="q-error" id="quizError"></p>'+
+      '<button class="btn orange block quiz-next" onclick="quizTypedNext()">המשך</button>';
+  } else if(q.type==="text"){
+    body='<p class="sec-sub">'+esc(q.hint||"")+'</p>'+
+      '<textarea id="quizInput" class="q-input note" maxlength="500" placeholder="'+esc(q.placeholder||"")+'" '+
+      'aria-label="'+esc(q.q)+'">'+esc(quiz.answers[q.key]||"")+'</textarea>'+
+      '<p class="q-error" id="quizError"></p>'+
+      '<button class="btn orange block quiz-next" onclick="quizTypedNext()">'+(last?"סיים ובנה לי תוכנית":"המשך")+'</button>'+
+      (q.optional?'<button class="undo" style="margin-top:8px" onclick="quizSkip()">אין לי מה להוסיף, דלג</button>':'');
+  } else {
+    body=(q.multi?'<p class="sec-sub">אפשר לבחור כמה שרוצים, ואז לוחצים המשך.</p>':'<div style="height:14px"></div>')+
+    q.opts.map(function(o,i){
+      var label=q.labels?q.labels[i]:o;
+      var on=selected.indexOf(o)>=0;
+      return '<button class="q-opt'+(q.multi?' multi':'')+(on?' on':'')+'" aria-pressed="'+on+'" onclick="quizPick('+i+')">'+
+        '<span class="box">'+(on?'✓':'')+'</span>'+esc(label)+'</button>';
+    }).join("")+
+    (q.multi?'<button class="btn orange block quiz-next" '+(selected.length?'':'disabled ')+'onclick="quizNext()">'+
+      (selected.length?'המשך · נבחרו '+selected.length:'בחר לפחות אחד')+'</button>':'');
+  }
   openScreen('<div class="topbar"><button class="back" onclick="quizBack()" aria-label="חזרה">›</button>'+
     '<h2>התוכנית שלי</h2><span class="tag">'+(quiz.step+1)+'/'+QUESTIONS.length+'</span></div>'+
   '<div class="wrap"><div class="bar" style="margin:18px 0"><i style="width:'+pct+'%"></i></div>'+
-  '<h2 class="sec" style="margin-top:0">'+esc(q.q)+'</h2>'+
-  (q.multi?'<p class="sec-sub">אפשר לבחור כמה שרוצים, ואז לוחצים המשך.</p>':'<div style="height:14px"></div>')+
-  q.opts.map(function(o,i){
-    var label=q.labels?q.labels[i]:o;
-    var on=selected.indexOf(o)>=0;
-    return '<button class="q-opt'+(q.multi?' multi':'')+(on?' on':'')+'" aria-pressed="'+on+'" onclick="quizPick('+i+')">'+
-      '<span class="box">'+(on?'✓':'')+'</span>'+esc(label)+'</button>';
-  }).join("")+
-  (q.multi?'<button class="btn orange block quiz-next" '+(selected.length?'':'disabled ')+'onclick="quizNext()">'+
-    (selected.length?'המשך · נבחרו '+selected.length:'בחר לפחות אחד')+'</button>':'')+
-  '</div>');
+  '<h2 class="sec" style="margin-top:0">'+esc(q.q)+'</h2>'+body+'</div>');
   if(keepScroll) $("screen").scrollTop=scrollTop;
+  var input=$("quizInput");
+  if(input && q.type==="number"){ input.focus(); }
+}
+function quizTypedNext(){
+  var q=QUESTIONS[quiz.step];
+  var input=$("quizInput");
+  var raw=input?input.value.trim():"";
+  if(q.type==="number"){
+    var age=parseInt(raw,10);
+    if(!raw || isNaN(age) || String(age)!==raw.replace(/^0+(?=\d)/,"") || age<4 || age>99){
+      var err=$("quizError");
+      if(err) err.textContent="כתוב גיל במספר, למשל 13.";
+      if(input) input.focus();
+      return;
+    }
+    quiz.answers[q.key]=age;
+  } else {
+    quiz.answers[q.key]=raw;
+  }
+  quizNext();
+}
+function quizSkip(){
+  var q=QUESTIONS[quiz.step];
+  quiz.answers[q.key]="";
+  quizNext();
 }
 function quizBack(){
   if(quiz.step>0){ quiz.step--; renderQuiz(); }
@@ -2277,6 +2395,7 @@ function quizNext(){
     openScreen('<div class="wrap" style="padding-top:40px"><div style="font-size:56px;text-align:center">🎯</div>'+
       '<h2 class="sec" style="text-align:center">התוכנית שלך מוכנה</h2>'+
       '<p class="sec-sub" style="text-align:center">'+plan.length+' תרגילים · כ-'+mins+' דקות · גיל '+esc(store.answers.age||"")+' · קשה לך: '+esc(hardestText(store.answers))+'<br>ימי אימון: '+planWeekDays(store.answers.daysPerWeek).join(", ")+'</p>'+
+      (store.answers.note?'<div class="callout blue" style="margin-bottom:14px">שמענו אותך: ״'+esc(store.answers.note)+'״<br>התוכנית והמאמן מתחשבים בזה.</div>':'')+
       '<div class="card">'+plan.map(function(d,i){
         return '<button class="plan-row" onclick="openDrill(\''+d.id+'\')"><span class="n">'+(i+1)+'</span>'+esc(d.name)+
           '<span class="m">'+d.minutes+' דק׳</span></button>';
@@ -2284,6 +2403,254 @@ function quizNext(){
       '<button class="btn orange block" style="margin-top:18px" onclick="startPlan()">התחל את האימון הראשון</button>'+
       '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">אחר כך, לבית</button></div>');
   }
+}
+
+/* ---------- coach bot ---------- */
+var coachMsgs=null, coachBusy=false, coachPickSeed=0;
+var COACH_CHIPS=["מה להתאמן היום?","תרגיל לשלשות","איך משפרים את יד ימין?","אני מפחד לטעות במשחק","מה הסטטיסטיקה שלי?","תרגיל להטעיית היסוס"];
+function coachGreeting(){
+  var a=store.answers;
+  if(!a) return {from:"bot",
+    text:"היי, אני המאמן של Top Player.\nאפשר לשאול אותי על תרגילים, קליעה, כדרור, יד חלשה, או מה להתאמן היום.\nאם תבנה תוכנית אישית, אכיר את הגיל, העמדה ומה שקשה לך ואתאים לך תשובות בדיוק.",
+    actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+  var lines=["היי, אני המאמן שלך. אני מכיר את התוכנית שלך:"];
+  var bits=[];
+  if(a.age) bits.push("גיל "+a.age);
+  if(a.position) bits.push(a.position);
+  if(a.weakHand) bits.push("יד חלשה: "+a.weakHand);
+  if(hardestText(a)) bits.push("קשה לך: "+hardestText(a));
+  if(bits.length) lines.push(bits.join(" · "));
+  if(a.note) lines.push("וגם כתבת לי: ״"+a.note+"״. אני מתחשב בזה.");
+  lines.push("שאל אותי מה להתאמן היום, או כל דבר על המשחק שלך.");
+  return {from:"bot",text:lines.join("\n"),
+    actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+}
+function ensureCoach(){ if(!coachMsgs) coachMsgs=[coachGreeting()]; }
+function viewCoach(){
+  ensureCoach();
+  return '<div class="wrap"><h2 class="sec" style="margin-top:22px">המאמן</h2>'+
+    '<p class="sec-sub">בוט בתוך האתר שעונה מתוך התרגילים, התוכנית והנתונים שלך. שאל בחופשיות.</p>'+
+    '<div class="chips">'+COACH_CHIPS.map(function(c){
+      return '<button class="chip" onclick="coachAsk(\''+c+'\')">'+esc(c)+'</button>';
+    }).join("")+'</div>'+
+    '<div class="chat-log" id="chatLog">'+chatLogHtml()+'</div>'+
+    '<form class="chat-bar" onsubmit="return coachSend(event)">'+
+      '<input id="chatInput" type="text" placeholder="כתוב למאמן... למשל: איך משפרים שלשות?" aria-label="הודעה למאמן" autocomplete="off">'+
+      '<button type="submit">שלח</button></form></div>';
+}
+function chatLogHtml(){
+  return coachMsgs.map(function(m){
+    var html='<div class="msg '+(m.from==="user"?"user":"bot")+(m.typing?" typing":"")+'">'+esc(m.text)+'</div>';
+    if(m.drills&&m.drills.length){
+      html+='<div class="msg-drills">'+m.drills.map(function(id){
+        var d=drillById(id); if(!d) return "";
+        return '<button class="msg-drill" onclick="openDrill(\''+d.id+'\')"><span>'+esc(d.name)+
+          '<small>'+esc(categoryLabel(d.cat))+' · '+d.minutes+' דקות · יעד '+d.target+' '+esc(d.unit)+'</small></span>'+
+          '<span class="arr">‹</span></button>';
+      }).join("")+'</div>';
+    }
+    if(m.actions&&m.actions.length){
+      html+='<div class="msg-actions">'+m.actions.map(function(act){
+        return '<button onclick="'+act.fn+'">'+esc(act.label)+'</button>';
+      }).join("")+'</div>';
+    }
+    return html;
+  }).join("");
+}
+function renderChatLog(){
+  var log=$("chatLog");
+  if(log){ log.innerHTML=chatLogHtml(); scrollChat(); }
+}
+function scrollChat(){
+  setTimeout(function(){ window.scrollTo(0,document.body.scrollHeight); },30);
+}
+function coachSend(ev){
+  ev.preventDefault();
+  var input=$("chatInput");
+  var text=input?input.value.trim():"";
+  if(!text) return false;
+  input.value="";
+  coachAsk(text);
+  return false;
+}
+function coachAsk(text){
+  ensureCoach();
+  if(coachBusy) return;
+  coachBusy=true;
+  coachMsgs.push({from:"user",text:text});
+  coachMsgs.push({from:"bot",text:"...",typing:true});
+  renderChatLog();
+  setTimeout(function(){
+    coachMsgs.pop();
+    var reply;
+    try{ reply=coachReply(text); }
+    catch(e){ reply={text:"רגע, נתקעתי. נסה לשאול אחרת, למשל: מה להתאמן היום?"}; }
+    reply.from="bot";
+    coachMsgs.push(reply);
+    coachBusy=false;
+    renderChatLog();
+    var input=$("chatInput");
+    if(input && window.innerWidth>700) input.focus();
+  },650);
+}
+function coachPick(pool,n){
+  var a=store.answers;
+  var young=a&&(ageNumber(a)!==null&&ageNumber(a)<=12||a.level==="מתחיל");
+  var sorted=pool.slice().sort(function(x,y){ return young?x.diff-y.diff:y.diff-x.diff; });
+  var top=sorted.slice(0,Math.max(n,6));
+  coachPickSeed++;
+  var out=[];
+  for(var i=0;i<top.length&&out.length<n;i++){
+    var d=top[(i+coachPickSeed)%top.length];
+    if(out.indexOf(d.id)<0) out.push(d.id);
+  }
+  return out;
+}
+function coachByCat(cat,n){ return coachPick(DRILLS.filter(function(d){return d.cat===cat;}),n||3); }
+function coachByTag(tag,n){ return coachPick(DRILLS.filter(function(d){return d.tags.indexOf(tag)>=0;}),n||3); }
+function coachReply(raw){
+  var t=String(raw||"").trim();
+  var a=store.answers;
+  var has=function(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>=0) return true; return false; };
+
+  var ageMatch=t.match(/(?:בן|הגיל שלי|אני)\s*(\d{1,2})\b/);
+  if(ageMatch && has("בן","גיל","אני")){
+    var age=parseInt(ageMatch[1],10);
+    if(age>=4&&age<=99){
+      if(a){ a.age=age; save(); }
+      return {text:"רשמתי, גיל "+age+"."+(a?" התוכנית שלך עודכנה לפי הגיל הזה.":" כשתבנה תוכנית אישית, זה הגיל שנשתמש בו."),
+        actions:a?[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+    }
+  }
+  if(has("מה אתה יכול","מי אתה","מה אתה יודע","עזרה")){
+    return {text:"אני המאמן של Top Player. אני מכיר את 60 התרגילים באתר, את התוכנית האישית שלך ואת הנתונים שלך.\nאפשר לשאול אותי:\n• מה להתאמן היום?\n• איך משפרים שלשות / כדרור / יד חלשה?\n• מה הסטטיסטיקה שלי?\n• מה עושים כשמפחדים לטעות במשחק?"};
+  }
+  if(has("שלום","היי","אהלן","מה קורה","בוקר טוב","ערב טוב")&&t.length<25){
+    return {text:"היי! מוכן לעבוד?\nשאל אותי מה להתאמן היום, או ספר לי מה קשה לך במשחק ואמצא לך תרגיל בדיוק לזה.",
+      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  }
+  if(has("תודה","אחלה","מעולה","טוב מאוד")&&t.length<30){
+    return {text:"בכיף. עכשיו למגרש: האימון הבא הוא מה שמשנה, לא הדיבור עליו.",
+      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  }
+  if(has("כואב","פציעה","שבר","קרסול","ברך","גב")){
+    var painDrills=has("קרסול")?["ankle-strength","bulgarian-split"]:has("ברך")?["bulgarian-split","ankle-strength"]:["core-rotation","bulgarian-split"];
+    return {text:"קודם כל: אם יש כאב חד, נפיחות או שהכאב חוזר, עוצרים ומדברים עם מבוגר, רופא או פיזיותרפיסט. לא מתאמנים דרך כאב חד.\nאם חזרת מפציעה וקיבלת אישור לשחק, חוזרים בהדרגה: מחזקים את האזור, מורידים קפיצות ונחיתות קשות בהתחלה, ומעלים עומס לאט.\nאלה תרגילי חיזוק שמתאימים לחזרה זהירה:",
+      drills:painDrills.filter(function(id){return !!drillById(id);})};
+  }
+  if(has("מפחד","פחד","ביטחון","צועק","לטעות","מהסס","לחץ במשחק","מתבייש","לא מעז")){
+    return {text:"זה נורמלי, וזה לא אומר שאתה לא טוב. שחקנים טובים מפחדים לטעות כשהם חוזרים מפציעה או כשהמאמן צועק.\nשלושה דברים שעוזרים במשחק:\n1. החלטה מיד כשמקבלים כדור: קליעה, חדירה או מסירה. ההיסוס הוא מה שיוצר טעויות.\n2. מטרה קטנה לכל כניסה למגרש, למשל: שתי חדירות חזקות. לא ״לשחק מושלם״.\n3. טעית? המהלך הבא. אף אחד לא זוכר את הטעות חוץ ממך.\nובאימון בונים את הביטחון עם מהלך אחד שאתה סומך עליו:",
+      drills:coachByTag("הטעיית היסוס",2).concat(coachByCat("moves",1))};
+  }
+  if(has("סטטיסט","כמה קלעתי","אחוז","התקדמות שלי","רמה שלי","כמה אימונים")){
+    var m=metrics(), xp=totalXp(m), lvl=levelOf(xp);
+    var pct=m.totalShots?Math.round(m.totalMakes/m.totalShots*100):0;
+    if(!m.sessions) return {text:"עוד אין לך אימונים רשומים, אז אין סטטיסטיקה עדיין.\nהאימון הראשון הוא ההתחלה. אחריו אוכל להגיד לך בדיוק כמה קלעת ואיפה אתה משתפר.",
+      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+    return {text:"הנה המספרים שלך:\nרמה "+lvl+" · "+xp+" XP\n"+m.sessions+" אימונים · "+m.totalMakes+" קליעות מתוך "+m.totalShots+" זריקות ("+pct+"%)\nרצף הכי ארוך: "+m.bestStreak+" קליעות · "+m.dayStreak+" ימים ברצף\nהמספר שהכי שווה לעקוב אחריו הוא האחוזים לאורך שבועות, לא יום אחד חם.",
+      actions:[{label:"לדף ההתקדמות",fn:"go('progress')"}]};
+  }
+  if(has("מה להתאמן","אימון היום","מה לעשות היום","תוכנית","מה האימון","אימון שלי")){
+    var plan=planDrills();
+    if(!plan) return {text:"עוד אין לך תוכנית אישית, אז אני לא יודע מה בדיוק מתאים לך.\n11 שאלות קצרות ואבנה לך אימון לפי הגיל, העמדה ומה שקשה לך.",
+      actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
+    var mins=plan.reduce(function(s,d){return s+d.minutes;},0);
+    var done=doneTodayIds();
+    var left=plan.filter(function(d){return !done[d.id];});
+    var intro=left.length===0
+      ? "סיימת היום את כל התוכנית. כל הכבוד.\nאם עוד יש כוח, קח תרגיל אחד מהרשימה ועשה אותו שוב, או נוח ותן לגוף להתאושש."
+      : "האימון שלך היום: "+plan.length+" תרגילים, כ-"+mins+" דקות."+
+        (a&&a.note?"\nהתחשבתי גם במה שכתבת: ״"+a.note+"״":"")+
+        "\nמתחילים מהראשון ועוברים תרגיל־תרגיל. אלה הראשונים:";
+    return {text:intro,
+      drills:(left.length?left:plan).slice(0,3).map(function(d){return d.id;}),
+      actions:[{label:"התחל את האימון שלי",fn:"startPlan()"}]};
+  }
+  if(has("הטעיית היסוס","היסוס")){
+    return {text:"הטעיית היסוס עובדת רק עם המשך מיד: קרוס וחדירה, סטפ־בק וקליעה, או המשך לאותו צד.\nהטעות הכי נפוצה היא לעצור באמצע וללכת לאט אחריה. השומר מתאושש וסוגר אותך.\nתתאמן על שלושת ההמשכים עד שההחלטה באה לבד:",
+      drills:coachByTag("הטעיית היסוס",3)};
+  }
+  if(has("יד ימין","ימין","יד חלשה","היד החלשה")){
+    var weak=a?a.weakHand:null;
+    return {text:"יד חלשה מתחזקת רק כשהיא עובדת כל אימון, לא פעם בשבוע.\nהכללים: כדרור נמוך וצמוד לגוף, דחיפה מלמעלה עם האצבעות (לא מהצד, זה מה שזורק את הכדור הצידה), ומבט למעלה כל הזמן.\n"+(weak==="ימין"?"לפי התוכנית שלך ימין היא היד החלשה, אז אלה בדיוק בשבילך:":"אלה התרגילים ליד ימין:"),
+      drills:coachByTag("יד ימין",3)};
+  }
+  if(has("יד שמאל","שמאל")){
+    return {text:"לשמאל עובדים בדיוק כמו לימין: נמוך, צמוד, מבט למעלה, וסיומים וקליעות מהצד הזה.\nכששתי הידיים חזקות, השומר לא יודע לאן תלך.",
+      drills:coachPick(DRILLS.filter(function(d){return d.id.indexOf("left")>=0||d.tags.indexOf("יד ימין")<0&&d.cat==="handles";}),3)};
+  }
+  if(has("שלשה","שלשות","מעבר לקשת")){
+    return {text:"שלשות משתפרות משלושה דברים: רגליים מוכנות לפני התפיסה, שחרור מהיר, ואותה טכניקה גם בעייפות.\nאל תזרוק רק בעמידה נוחה. במשחק הזריקה באה בתנועה, עם שומר שסוגר עליך.\nאלה התרגילים:",
+      drills:coachByTag("שלשות",3)};
+  }
+  if(has("עונשין")){
+    return {text:"עונשין זה שגרה קבועה: אותם כדרורים, אותה נשימה, אותו מבט, בכל זריקה.\nומתאמנים גם עם דופק גבוה, כי בסוף משחק לא זורקים רעננים.",
+      drills:coachByTag("עונשין",2)};
+  }
+  if(has("סטפ","סטפ־בק","סטפבק")){
+    return {text:"סטפ־בק עובד רק אם החדירה מפחידה. קודם מוכרים חדירה חזקה לצבע, ורק אז בורחים אחורה.\nנחיתה מאוזנת ושחרור מיד, לפני שהשומר מתאושש.",
+      drills:coachByTag("סטפ־בק",3)};
+  }
+  if(has("קרוס")){
+    return {text:"קרוס טוב הוא נמוך, מהיר, ועם רגליים: הרגל החיצונית דוחפת, היד מעבירה, והיציאה מתפוצצת קדימה.\nקרוס בלי הטעיית כתף ובלי יציאה לא מזיז שומר טוב.",
+      drills:coachByTag("קרוס",3)};
+  }
+  if(has("כדרור","שליטה","הכדור בורח","מבט למטה","מסתכל על הכדור")){
+    return {text:"שליטה בכדור זה מבט למעלה, כדרור נמוך וצמוד, ושינויי קצב.\nאם הכדור בורח, בדרך כלל היד דוחפת מהצד במקום מלמעלה. דחוף עם האצבעות, קרוב לרגל.\nאלה התרגילים:",
+      drills:coachByCat("handles",3)};
+  }
+  if(has("סיומ","לייאפ","צבע","פלואטר","יורו")){
+    return {text:"סיומים בצבע: מהירות, סיום גבוה ומהיר, ובשתי הידיים.\nמול גבוהים הפלואטר והיורו־סטפ הם התשובה, לא לרוץ לתוך הידיים שלהם.",
+      drills:coachByCat("finishing",3)};
+  }
+  if(has("אחד על אחד","1 על 1","לעבור שומר","שומר צמוד","שומר לוחץ")){
+    return {text:"אחד על אחד זה מכירה והחלטה מיד.\nמוכרים כיוון עם כתף ורגל, ואז מתפוצצים. שומר טוב לא נופל להטעיה איטית, אז המהירות וההטעיה באות ביחד.",
+      drills:coachByCat("moves",3)};
+  }
+  if(has("הגנה","לשמור","קלוז")){
+    return {text:"הגנה טובה זה רגליים: עמידה נמוכה, צעדי החלקה בלי להצליב רגליים, ולחץ על הכדור בלי לעשות עבירות.\nמי ששומר טוב מקבל דקות, גם ביום שהזריקה לא נכנסת.",
+      drills:coachByCat("defense",3)};
+  }
+  if(has("קפיצ","דאנק","כושר","מהיר","אתלט","חזק יותר","כוח")){
+    return {text:"קפיצה ומהירות בונים בהדרגה: רגליים חזקות, נחיתות נקיות, ושינה טובה. בגיל שלך זה חשוב לא פחות מהאימון.\nאל תקפוץ כל יום בעומס מלא. יום קשה, יום קל.",
+      drills:coachByCat("athletic",3)};
+  }
+  if(has("קליע","זריק","קלע","אחוזים")){
+    return {text:"קליעה משתפרת מחזרות בקצב משחק: בתנועה, בעייפות, ועם שחרור מהיר.\nעקוב אחרי האחוזים שלך באתר. מה שנמדד, משתפר.",
+      drills:coachByCat("shooting",3),
+      actions:[{label:"למעקב קליעות",fn:"go('shooting')"}]};
+  }
+  if(has("עמדה","רכז","קומבו","קלע","פורוורד","סנטר")){
+    var pos=a?a.position:null;
+    return {text:(pos?"לפי התוכנית שלך אתה "+pos+". ":"")+
+      "רכז וקומבו גארד צריכים שליטה תחת לחץ, החלטה מהירה וקליעה מכדרור.\nקלע צריך קבל וקלוע ויציאה ממסכים.\nפורוורד וסנטר צריכים סיומים בכוח, ריבאונד והגנה בצבע.\nהתוכנית שלך כבר בנויה לפי העמדה. רוצה לראות את האימון של היום?",
+      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  }
+  if(has("אוכל","תזונה","לישון","שינה","גובה","לגדול")){
+    return {text:"בגיל ההתבגרות שינה ואוכל הם חלק מהאימון: 8–10 שעות שינה, חלבון בכל ארוחה, ומים לאורך היום.\nאי אפשר לשלוט בגובה, אבל אפשר לשלוט בכוח, במהירות ובמיומנות. שם מנצחים."};
+  }
+  if(has("מוטיבציה","אין לי כוח","עייף","לוותר","משעמם")){
+    return {text:"ימים בלי חשק יש לכולם. הסוד הוא לא לחכות למוטיבציה, אלא לעשות אימון קצר אחד.\n20 דקות של עבודה אמיתית שוות יותר משעה של חצי כוח.\nבוא נתחיל מהאימון של היום, ותראה איך החשק מגיע תוך כדי.",
+      actions:[{label:"מה להתאמן היום?",fn:"coachAsk('מה להתאמן היום?')"}]};
+  }
+  /* free search inside the drill library */
+  var words=t.split(/\s+/).filter(function(w){return w.length>=3;});
+  var found=DRILLS.filter(function(d){
+    var hay=d.name+" "+d.hook+" "+d.tags.join(" ")+" "+categoryLabel(d.cat);
+    return words.some(function(w){return hay.indexOf(w)>=0;});
+  });
+  if(found.length){
+    return {text:"מצאתי לך תרגילים שמתאימים למה שכתבת. לחץ על תרגיל כדי לראות הסבר מלא ואיך עושים אותו:",
+      drills:coachPick(found,3)};
+  }
+  if(a&&hardestText(a)){
+    var firstHard=(Array.isArray(a.hardest)?a.hardest[0]:a.hardest);
+    var cat=HARDEST_CATEGORY[firstHard]||"handles";
+    return {text:"לא בטוח שהבנתי, אבל אני יודע שקשה לך "+hardestText(a)+".\nאז הנה תרגילים בדיוק לזה. אפשר גם לשאול אותי: מה להתאמן היום, איך משפרים שלשות, או מה הסטטיסטיקה שלי.",
+      drills:coachByCat(cat,3)};
+  }
+  return {text:"לא בטוח שהבנתי. נסה לשאול אותי למשל:\n• מה להתאמן היום?\n• איך משפרים שלשות?\n• תרגיל ליד ימין\n• אני מפחד לטעות במשחק",
+    actions:[{label:"בנה לי תוכנית אישית",fn:"openQuiz()"}]};
 }
 
 /* ---------- progress ---------- */
