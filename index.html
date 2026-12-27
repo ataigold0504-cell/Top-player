@@ -2244,7 +2244,7 @@ function trialProgressText(){
   return bits.length?("בנית ב5 ימי הניסיון: "+bits.join(", ")+". "):"";
 }
 function intendedPlanText(plan){
-  return plan==="Y"?"מנוי שנתי (220 ₪ לשנה)":"מנוי חודשי (30 ₪ לחודש)";
+  return plan==="Y"?"מנוי שנתי (250 ₪ לשנה)":"מנוי חודשי (30 ₪ לחודש)";
 }
 function accessBannerHtml(){
   var a=accessState();
@@ -2260,7 +2260,7 @@ function accessBannerHtml(){
           'ל־5 ימי ניסיון חינם נרשמים עם אימייל וסיסמה ומבטיחים לעשות מנוי אחר כך אם זה יעזור — לא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים.')+'</p>'+
       '<div class="row">'+
       (a.expiredTrial||a.trialUsed
-        ? '<button class="btn" onclick="openPaywall()">30 ₪ לחודש · 220 ₪ לשנה</button>'
+        ? '<button class="btn" onclick="openPaywall()">30 ₪ לחודש · 250 ₪ לשנה</button>'
         : '<button class="btn" onclick="openPaywall()">5 ימי ניסיון חינם — אימייל וסיסמה</button>')+
       '<button class="btn ghost" onclick="openPaywall()">יש לי קוד אישי</button></div></section>';
   }
@@ -2319,7 +2319,7 @@ function trialSignupHtml(a){
     '<div class="hint">הסיסמה נשמרת רק במכשיר הזה ולא נשלחת לאף אחד.</div></div>'+
     '<div class="field" style="margin-top:12px"><label for="trialPlan">אם הניסיון יעזור לי, איזה מנוי אקח אחר כך?</label>'+
     '<select id="trialPlan"><option value="M">חודשי — 30 ₪ לחודש</option>'+
-    '<option value="Y">שנתי — 220 ₪ לשנה בתשלום חד־פעמי</option></select></div>'+
+    '<option value="Y">שנתי — 250 ₪ לשנה בתשלום חד־פעמי</option></select></div>'+
     '<label class="pledge"><input type="checkbox" id="trialPledge" onchange="toggleTrialBtn()">'+
     '<span><b>אני מבטיח:</b> אני לוקח את 5 הימים כדי באמת להתאמן ולבדוק אם זה עוזר לי. '+
     'אם כן — אעשה מנוי אחר כך כמו שבחרתי למעלה, ולא סתם אנצל את הניסיון החינמי. '+
@@ -2395,8 +2395,8 @@ function openPaywall(feature){
       '<div class="price-card"><h3>חודשי</h3><div class="price">30 ₪<small> / חודש</small></div>'+
       '<p>הכול פתוח לחודש. מתחדש רק אם משלמים שוב ומקבלים קוד חדש.</p></div>'+
       '<div class="price-card best"><span class="best-tag">הכי משתלם</span><h3>שנתי</h3>'+
-      '<div class="price">220 ₪<small> תשלום חד־פעמי</small></div>'+
-      '<p>הכול פתוח לשנה שלמה. יוצא כ־18 ₪ לחודש במקום 30.</p></div>'+
+      '<div class="price">250 ₪<small> תשלום חד־פעמי</small></div>'+
+      '<p>הכול פתוח לשנה שלמה. יוצא כ־21 ₪ לחודש במקום 30.</p></div>'+
     '</div>'+
     trialSignupHtml(a)+
     '<h2 class="sec">מה יש בחינם ומה במנוי</h2><div class="card"><ul class="feature-list">'+
@@ -2411,7 +2411,7 @@ function openPaywall(feature){
       '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="#fff" stroke="none"/></svg>'+
       '<span class="ig-text"><b>לתשלום פנו באינסטגרם</b><span>@top_player267</span></span></a>'+
       '<ol class="pay-steps">'+
-      '<li>ל־5 ימי ניסיון חינם נרשמים למעלה עם אימייל וסיסמה, בוחרים איזה מנוי ייקחו אם הניסיון יעזור, ומסמנים את ההבטחה לעשות מנוי אחר כך ולא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים. למנוי לוחצים על כפתור האינסטגרם למעלה — הוא פותח ישר צ׳אט עם ההודעה ״היי רציתי לשלם״ (אם היא לא מופיעה, היא הועתקה ואפשר להדביק) — ושם מקבלים את פרטי התשלום בביט: 30 ₪ לחודש או 220 ₪ לשנה בתשלום חד־פעמי.</li>'+
+      '<li>ל־5 ימי ניסיון חינם נרשמים למעלה עם אימייל וסיסמה, בוחרים איזה מנוי ייקחו אם הניסיון יעזור, ומסמנים את ההבטחה לעשות מנוי אחר כך ולא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים. למנוי לוחצים על כפתור האינסטגרם למעלה — הוא פותח ישר צ׳אט עם ההודעה ״היי רציתי לשלם״ (אם היא לא מופיעה, היא הועתקה ואפשר להדביק) — ושם מקבלים את פרטי התשלום בביט: 30 ₪ לחודש או 250 ₪ לשנה בתשלום חד־פעמי.</li>'+
       '<li>אחרי התשלום מקבלים בהודעה קוד מנוי אישי שרשום על השם והאימייל שלך בלבד. הקוד עובד רק במשתמש הזה — אי אפשר להפעיל אותו במשתמש אחר, עם שם אחר או אימייל אחר.</li>'+
       '<li>מכניסים כאן את השם, האימייל, הסיסמה של המשתמש והקוד, והכול נפתח מיד.</li>'+
     '</ol></div>'+
