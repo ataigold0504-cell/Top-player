@@ -418,6 +418,15 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .pledge input{flex:0 0 auto;width:24px;height:24px;margin-top:1px;accent-color:var(--orange)}
 .req-msg{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px 15px;
   font-weight:600;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin-top:12px}
+.ig-pay{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;
+  background:linear-gradient(45deg,#f9ce34 0%,#ee2a7b 55%,#6228d7 100%);color:#fff;
+  text-decoration:none;border-radius:18px;padding:18px 20px;margin-bottom:16px;
+  box-shadow:0 12px 28px rgba(238,42,123,.32)}
+.ig-pay:active{transform:scale(.98)}
+.ig-pay svg{flex:0 0 auto;width:44px;height:44px}
+.ig-pay .ig-text{text-align:right;line-height:1.25}
+.ig-pay .ig-text b{display:block;font-size:21px;font-weight:900}
+.ig-pay .ig-text span{display:block;font-size:15px;font-weight:700;opacity:.92;direction:ltr;text-align:right}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -2307,6 +2316,14 @@ function startTrial(){
     toast("5 ימי הניסיון התחילו — הכול פתוח עד "+fmtDateHe(expiry));
   });
 }
+function copyPayMsg(){
+  var msg="היי רציתי לשלם";
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(msg).then(function(){
+      toast("ההודעה הועתקה — אם היא לא מופיעה בצ׳אט, הדביקו אותה");
+    },function(){});
+  }
+}
 function openPaywall(feature){
   var a=accessState();
   var status="";
@@ -2340,8 +2357,12 @@ function openPaywall(feature){
       '<li><span class="yes">✓</span> מנוי: כל 60 התרגילים, קליעה עם אחוזים בלי הגבלה, תוכנית אישית ושבועית ואתגר יומי</li>'+
       '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI</li>'+
     '</ul></div>'+
-    '<h2 class="sec">איך מקבלים מנוי</h2><div class="card"><ol class="pay-steps">'+
-      '<li>ל־5 ימי ניסיון חינם נרשמים למעלה עם אימייל וסיסמה, בוחרים איזה מנוי ייקחו אם הניסיון יעזור, ומסמנים את ההבטחה לעשות מנוי אחר כך ולא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים. למנוי משלמים בביט 30 ₪ לחודש או 220 ₪ לשנה בתשלום חד־פעמי.</li>'+
+    '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
+      '<a class="ig-pay" href="https://ig.me/m/top_player267?text=%D7%94%D7%99%D7%99%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%9C%D7%9D" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="#fff" stroke="none"/></svg>'+
+      '<span class="ig-text"><b>לתשלום פנו באינסטגרם</b><span>@top_player267</span></span></a>'+
+      '<ol class="pay-steps">'+
+      '<li>ל־5 ימי ניסיון חינם נרשמים למעלה עם אימייל וסיסמה, בוחרים איזה מנוי ייקחו אם הניסיון יעזור, ומסמנים את ההבטחה לעשות מנוי אחר כך ולא סתם לנצל את הניסיון. אז הכול נפתח ל־5 ימים. למנוי לוחצים על כפתור האינסטגרם למעלה — הוא פותח ישר צ׳אט עם ההודעה ״היי רציתי לשלם״ (אם היא לא מופיעה, היא הועתקה ואפשר להדביק) — ושם מקבלים את פרטי התשלום בביט: 30 ₪ לחודש או 220 ₪ לשנה בתשלום חד־פעמי.</li>'+
       '<li>אחרי התשלום מקבלים בהודעה קוד מנוי אישי שרשום על השם שלך. השם מופיע באפליקציה, אז קוד שעובר לחבר מראה מיד של מי הוא.</li>'+
       '<li>מכניסים כאן את השם והקוד, והכול נפתח מיד במכשיר הזה.</li>'+
     '</ol></div>'+
