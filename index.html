@@ -472,6 +472,33 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .ig-pay .ig-text b{display:block;font-size:21px;font-weight:900}
 .ig-pay .ig-text span{display:block;font-size:15px;font-weight:700;opacity:.92;direction:ltr;text-align:right}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* premium tools: share card, training reminder, shot video check */
+.premium-tools{display:grid;gap:14px;margin-top:14px}
+.premium-tool h3{margin:0 0 6px;font-size:20px;color:var(--navy)}
+.premium-tool p{margin:0 0 12px;color:var(--muted);font-weight:600;line-height:1.55}
+.share-preview{width:100%;max-width:360px;aspect-ratio:9/16;display:block;margin:0 auto 14px;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
+.tool-actions{display:flex;gap:10px;flex-wrap:wrap}
+.tool-actions .btn{flex:1;min-width:140px}
+.reminder-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.reminder-row input[type=time]{font:inherit;font-weight:900;color:var(--navy);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:#fff}
+.switch-line{display:flex;gap:10px;align-items:center;font-weight:900;color:var(--navy);cursor:pointer}
+.switch-line input{width:24px;height:24px;accent-color:var(--orange)}
+.next-training{background:#e3ebfd;border-radius:16px;padding:13px 15px;font-weight:800;color:var(--navy);line-height:1.55;margin:10px 0}
+.shot-video{width:100%;border-radius:20px;background:#101a33;aspect-ratio:16/10;object-fit:contain;display:none;margin:12px 0}
+.shot-video.on{display:block}
+.mark-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:12px 0}
+.mark-btn{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;font:inherit;font-weight:900;color:var(--navy);cursor:pointer}
+.mark-btn small{display:block;color:var(--orange);margin-top:3px}
+.check-row{border-top:1px solid var(--line);padding:13px 0}
+.check-row b{color:var(--ink)}
+.check-opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.check-opts button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-weight:800;color:var(--navy);cursor:pointer}
+.check-opts button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.check-opts button.on.work{background:var(--orange);border-color:var(--orange)}
+.shot-result{display:none;background:#fff1e8;border:1.5px solid #ffd2b8;border-radius:18px;padding:15px;margin-top:14px;line-height:1.6;font-weight:700;color:var(--ink)}
+.shot-result.on{display:block}
+.locked-tools li{margin:7px 0}
 </style>
 </head>
 <body>
@@ -2093,6 +2120,9 @@ function ensureStoreShape(s){
   if(s.trialRequest===undefined) s.trialRequest=null;
   if(!s.accounts||typeof s.accounts!=="object"||Array.isArray(s.accounts)) s.accounts={};
   if(s.currentEmail===undefined) s.currentEmail=null;
+  if(!s.reminder||typeof s.reminder!=="object") s.reminder={enabled:false,time:"17:00",last:""};
+  if(!/^\d{2}:\d{2}$/.test(s.reminder.time||"")) s.reminder.time="17:00";
+  if(!Array.isArray(s.shotChecks)) s.shotChecks=[];
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
      stay signed in. A free user with no account yet gets the signup
@@ -2356,7 +2386,7 @@ function accessBannerHtml(){
 function lockedHomeHtml(){
   var a=accessState();
   return '<section class="big-card" style="margin-top:14px"><h3>'+(a.expiredTrial?"מה שננעל כשהניסיון נגמר":"מה מחכה במנוי")+'</h3>'+
-    '<p>התוכנית האישית והשבועית, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI וקליעה עם אחוזים בלי הגבלה — '+
+    '<p>התוכנית האישית והשבועית, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה מסרטון וקליעה עם אחוזים בלי הגבלה — '+
     (a.expiredTrial
       ? 'כולם נעולים עכשיו. ההתקדמות שלך נשמרה במכשיר ותחזור מיד עם מנוי; בלי מנוי נשארים רק 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע ו־2 אתגרים בשבוע.'
       : 'הכול נפתח במנוי, או ב־5 ימי ניסיון חינם שמפעילים מהחשבון המחובר שלך ועם הבטחה לעשות מנוי אחר כך אם זה יעזור. בגרסה החינמית הם סגורים.')+'</p>'+
@@ -2376,6 +2406,7 @@ function viewLockedTab(t){
     '<li><span class="yes">✓</span> בחינם: 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע, 2 אתגרי קליעה בשבוע</li>'+
     '<li><span class="no">✕</span> בחינם אין מעקב משחקים ואין מאמן AI</li>'+
     '<li><span class="yes">✓</span> במנוי: כל 60 התרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים ומאמן AI</li>'+
+    '<li><span class="yes">✓</span> במנוי בלבד: כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון</li>'+
     '</ul></div></div>';
 }
 /* 5-day trial: not one click. Email + password + a pledge to subscribe
@@ -2480,7 +2511,7 @@ function openPaywall(feature){
   openScreen('<div class="topbar"><button class="back" onclick="closeScreen()" aria-label="חזרה">›</button><h2>המנוי של Top Player</h2></div>'+
   '<div class="wrap">'+
     '<h2 class="sec" style="margin-top:18px">'+(feature?esc(feature)+" — במנוי":"כל הכלים. בלי הגבלות.")+'</h2>'+
-    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים והמאמן AI.</p>'+
+    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים, המאמן AI, כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון.</p>'+
     status+
     '<div class="price-grid">'+
       '<div class="price-card"><h3>חודשי</h3><div class="price">30 ₪<small> / חודש</small></div>'+
@@ -2496,6 +2527,7 @@ function openPaywall(feature){
       '<li><span class="no">✕</span> חינם: בלי מעקב משחקים ובלי המאמן AI</li>'+
       '<li><span class="yes">✓</span> מנוי: כל 60 התרגילים, קליעה עם אחוזים בלי הגבלה, תוכנית אישית ושבועית ואתגר יומי</li>'+
       '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI</li>'+
+      '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף התקדמות לאינסטגרם, תזכורת אימון בימי האימון שלך וניתוח זריקה מסרטון</li>'+
     '</ul></div>'+
     '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
       '<a class="ig-pay" href="https://ig.me/m/top_player267?text=%D7%94%D7%99%D7%99%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%9C%D7%9D" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
@@ -3647,7 +3679,7 @@ function render(){
   else if(tab==="workouts") $("app").innerHTML=isPro()?viewWorkouts():viewLockedTab("workouts");
   else if(tab==="shooting"){ $("app").innerHTML=viewShooting(); if(shootingMode==="free") startFreeTimer(); }
   else if(tab==="games") $("app").innerHTML=isPro()?viewGames():viewLockedTab("games");
-  else if(tab==="progress") $("app").innerHTML=viewProgress();
+  else if(tab==="progress"){ $("app").innerHTML=viewProgress(); drawProgressCard(); }
   else if(tab==="coach"){ if(isPro()){ $("app").innerHTML=viewCoach(); scrollChat(); } else $("app").innerHTML=viewLockedTab("coach"); }
 }
 
@@ -6205,6 +6237,7 @@ function viewProgress(){
       '<div class="stat"><b>'+m.totalMakes+'</b><span>קליעות</span></div>'+
       '<div class="stat"><b>'+pct+'%</b><span>אחוזים</span></div>'+
       '<div class="stat"><b>'+m.dayStreak+'</b><span>ימים ברצף</span></div></div>'+
+    premiumToolsHtml()+
     '<h2 class="sec">האתגר היומי</h2>'+
     '<div class="card daily-light"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'+
       '<div style="flex:1;min-width:180px"><b style="font-size:19px">'+(dst.todayDone?"האתגר של היום הושלם ✓":"האתגר של היום: "+esc(dtoday.def.name))+'</b>'+
@@ -6284,7 +6317,7 @@ function viewProgress(){
 function exportData(){
   var data={};
   ["answers","sessions","games","missionXp","dailyXp","weeklyDone","gameGoal",
-   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail"].forEach(function(k){
+   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail","reminder","shotChecks"].forEach(function(k){
     if(store[k]!==undefined) data[k]=JSON.parse(JSON.stringify(store[k]));
   });
   var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -6308,12 +6341,285 @@ function importData(input){
 }
 function resetAll(btn){
   if(btn.dataset.arm){ var keepAccess=store.access,keepLocks=store.codeLocks,
-      keepAccounts=store.accounts,keepEmail=store.currentEmail,keepTrial=store.trialRequest;
-    store=ensureStoreShape({answers:null,sessions:[],games:[],missionXp:{},dailyXp:{},weeklyDone:{},gameGoal:15,freeDraft:null,access:keepAccess,codeLocks:keepLocks,accounts:keepAccounts,currentEmail:keepEmail,trialRequest:keepTrial});
+      keepAccounts=store.accounts,keepEmail=store.currentEmail,keepTrial=store.trialRequest,
+      keepReminder=store.reminder,keepShotChecks=store.shotChecks;
+    store=ensureStoreShape({answers:null,sessions:[],games:[],missionXp:{},dailyXp:{},weeklyDone:{},gameGoal:15,freeDraft:null,access:keepAccess,codeLocks:keepLocks,accounts:keepAccounts,currentEmail:keepEmail,trialRequest:keepTrial,reminder:keepReminder,shotChecks:keepShotChecks});
     free=null; save(); go("home"); toast("הנתונים אופסו, המנוי נשמר"); }
   else{ btn.dataset.arm="1"; btn.textContent="בטוח? לחץ שוב לאיפוס"; setTimeout(function(){btn.dataset.arm="";btn.textContent="אפס הכול";},3500); }
 }
 
+/* ---------- premium tools (pro / active trial only) ---------- */
+function premiumToolsHtml(){
+  if(!isPro()){
+    return '<h2 class="sec">כלים למנוי בלבד</h2><div class="card premium-tool">'+
+      '<h3>כרטיס שיתוף, תזכורת אימון וניתוח זריקה</h3>'+
+      '<p>שלושת הכלים האלה נעולים בחשבון החינמי ובניסיון שפג. הם נפתחים במנוי ובניסיון פעיל של 5 ימים.</p>'+
+      '<ul class="feature-list locked-tools">'+
+      '<li><span class="no">✕</span> כרטיס שיתוף התקדמות לאינסטגרם</li>'+
+      '<li><span class="no">✕</span> תזכורת אימון בימי האימון לבד שבחרת, עם מעקב רצף</li>'+
+      '<li><span class="no">✕</span> ניתוח זריקה מסרטון, פריים־פריים עם רשימת בדיקה</li></ul>'+
+      '<div class="tool-actions"><button class="btn" onclick="openPaywall(\'כרטיס שיתוף, תזכורת אימון וניתוח זריקה\')">פתח במנוי</button></div></div>';
+  }
+  var m=metrics(), pct=m.totalShots?Math.round(m.totalMakes/m.totalShots*100):null;
+  var next=nextTrainingReminder();
+  var perm=("Notification" in window)?Notification.permission:"unsupported";
+  var permText=perm==="granted"?"התראות הדפדפן מאושרות":perm==="denied"?"התראות הדפדפן חסומות בהגדרות הדפדפן":perm==="unsupported"?"הדפדפן הזה לא תומך בהתראות":"עוד לא אישרת התראות דפדפן";
+  var lastCheck=(store.shotChecks||[])[0];
+  return '<h2 class="sec">הכלים שלי במנוי</h2><div class="premium-tools">'+
+
+  '<section class="card premium-tool"><h3>כרטיס שיתוף התקדמות</h3>'+
+  '<p>תמונה אנכית לסטורי עם הנתונים האמיתיים שלך: אחוזי קליעה, רצף ימים וגרף נקודות במשחקים. '+
+  (m.totalShots||(store.games||[]).length?"":"עוד אין נתונים, אז הכרטיס מראה מצב ריק ברור בלי מספרים מומצאים.")+'</p>'+
+  '<canvas id="shareCard" class="share-preview" width="1080" height="1920" aria-label="תצוגה מקדימה של כרטיס השיתוף"></canvas>'+
+  '<div class="tool-actions"><button class="btn" onclick="shareProgressCard()">שתף את הכרטיס</button>'+
+  '<button class="btn ghost" onclick="downloadProgressCard()">הורד תמונה</button></div></section>'+
+
+  '<section class="card premium-tool"><h3>תזכורת אימון ורצף</h3>'+
+  '<p>התזכורת עובדת בימי האימון לבד שבחרת בשאלון: <b>'+esc(trainingDaysText(store.answers))+'</b>. '+
+  'בכנות: באתר סטטי בלי שרת התראה מגיעה כשהאתר פתוח או פתוח ברקע בדפדפן. אם האתר סגור לגמרי, אי אפשר להבטיח התראה.</p>'+
+  '<div class="next-training">האימון הבא: <b>'+esc(next.label)+'</b><br>רצף נוכחי: <b>'+m.dayStreak+' ימים</b> · רצף אתגר יומי: <b>'+m.dailyStreak+' ימים</b></div>'+
+  '<div class="reminder-row"><label class="switch-line"><input type="checkbox" id="reminderOn" '+(store.reminder.enabled?"checked":"")+' onchange="saveReminder()"> תזכורת פעילה</label>'+
+  '<label style="font-weight:900;color:var(--navy)">שעה <input type="time" id="reminderTime" value="'+esc(store.reminder.time)+'" onchange="saveReminder()"></label></div>'+
+  '<p id="reminderStatus">'+esc(permText)+'.</p>'+
+  '<div class="tool-actions"><button class="btn" onclick="enableReminderNotifications()">אשר התראות</button>'+
+  '<button class="btn ghost" onclick="testReminder()">בדוק תזכורת עכשיו</button></div></section>'+
+
+  '<section class="card premium-tool"><h3>ניתוח זריקה מסרטון</h3>'+
+  '<p>העלה סרטון קצר או צלם מהטלפון. הסרטון נשאר במכשיר שלך ולא עולה לשרת. '+
+  'זה לא זיהוי AI אוטומטי: אתה צופה בהילוך אטי ופריים־פריים, מסמן מרפק, שחרור ונחיתה, ועונה על רשימת הבדיקה. בסוף תקבל תרגיל אחד לפי מה שסימנת.</p>'+
+  '<div class="tool-actions">'+
+  '<label class="btn" style="text-align:center;cursor:pointer">העלה סרטון<input type="file" accept="video/*" class="hidden" onchange="loadShotVideo(this)"></label>'+
+  '<label class="btn ghost" style="text-align:center;cursor:pointer">צלם סרטון<input type="file" accept="video/*" capture="environment" class="hidden" onchange="loadShotVideo(this)"></label></div>'+
+  '<video id="shotVideo" class="shot-video" controls playsinline preload="metadata"></video>'+
+  '<div class="tool-actions" id="shotControls" style="display:none">'+
+  '<button class="btn ghost" onclick="stepShotFrame(-1)">פריים אחורה</button>'+
+  '<button class="btn ghost" onclick="toggleShotSlow()" id="shotSlowBtn">הילוך אטי</button>'+
+  '<button class="btn ghost" onclick="stepShotFrame(1)">פריים קדימה</button></div>'+
+  '<div class="mark-grid">'+
+  '<button class="mark-btn" onclick="markShotPoint(\'elbow\')">סמן מרפק<small id="mark-elbow">עוד לא סומן</small></button>'+
+  '<button class="mark-btn" onclick="markShotPoint(\'release\')">סמן שחרור<small id="mark-release">עוד לא סומן</small></button>'+
+  '<button class="mark-btn" onclick="markShotPoint(\'landing\')">סמן נחיתה<small id="mark-landing">עוד לא סומן</small></button></div>'+
+  '<div id="shotChecklist">'+shotChecklistHtml()+'</div>'+
+  '<div class="tool-actions" style="margin-top:14px"><button class="btn" onclick="finishShotCheck()">סיים וקבל תרגיל</button></div>'+
+  '<div class="shot-result" id="shotResult">'+(lastCheck?esc(lastCheck.summary):"")+'</div>'+
+  '</section></div>';
+}
+var SHOT_CHECKS=[
+  {id:"elbow",q:"המרפק מתחת לכדור ולא בורח החוצה?",drill:"free-throws",tip:"עבוד על מרפק מתחת לכדור בעונשין, עם עצירה קצרה לפני השחרור."},
+  {id:"release",q:"השחרור גבוה והיד נשארת למעלה עד הסוף?",drill:"catch-shoot",tip:"עבוד על שחרור גבוה ומעקב יד בתפיסה וקליעה, בלי להוריד את היד מוקדם."},
+  {id:"landing",q:"הנחיתה מאוזנת, בערך באותו מקום שממנו קפצת?",drill:"step-back-shot",tip:"עבוד על עצירה ונחיתה מאוזנת בסטפ־בק, שתי רגליים שקטות."},
+  {id:"legs",q:"הרגליים והאגן עולים יחד עם היד, בלי לזרוק רק מהידיים?",drill:"around-arc",tip:"עבוד על קליעה סביב הקשת בקצב אחיד, רגליים קודם ואז יד."},
+  {id:"eyes",q:"המבט על הטבעת לפני השחרור, לא על הכדור?",drill:"eyes-up",tip:"עבוד על מבט למעלה מהכדרור ועד השחרור, בלי להוריד עיניים לכדור."}
+];
+var shotState={url:"",marks:{},answers:{},slow:false};
+function shotChecklistHtml(){
+  return SHOT_CHECKS.map(function(c){
+    return '<div class="check-row"><b>'+esc(c.q)+'</b><div class="check-opts">'+
+      '<button onclick="answerShotCheck(\''+c.id+'\',\'ok\',this)">תקין</button>'+
+      '<button onclick="answerShotCheck(\''+c.id+'\',\'work\',this)">צריך עבודה</button>'+
+      '<button onclick="answerShotCheck(\''+c.id+'\',\' unseen\',this)">לא רואים</button></div></div>';
+  }).join("");
+}
+function answerShotCheck(id,val,btn){
+  if(!isPro()){ openPaywall("ניתוח זריקה מסרטון"); return; }
+  shotState.answers[id]=val;
+  var wrap=btn.parentNode;
+  Array.prototype.forEach.call(wrap.querySelectorAll("button"),function(b){b.classList.remove("on","work");});
+  btn.classList.add("on"); if(val==="work") btn.classList.add("work");
+}
+function loadShotVideo(input){
+  if(!isPro()){ openPaywall("ניתוח זריקה מסרטון"); return; }
+  var f=input.files&&input.files[0]; if(!f) return;
+  if(shotState.url) URL.revokeObjectURL(shotState.url);
+  shotState={url:URL.createObjectURL(f),marks:{},answers:shotState.answers,slow:false};
+  var v=$("shotVideo"); if(!v) return;
+  v.src=shotState.url; v.classList.add("on"); v.playbackRate=1;
+  var c=$("shotControls"); if(c) c.style.display="flex";
+  ["elbow","release","landing"].forEach(function(k){ var el=$("mark-"+k); if(el) el.textContent="עוד לא סומן"; });
+  toast("הסרטון נטען במכשיר. עצור במרפק, בשחרור ובנחיתה וסמן כל אחד");
+}
+function stepShotFrame(dir){
+  var v=$("shotVideo"); if(!v||!v.src){ toast("קודם העלה או צלם סרטון"); return; }
+  v.pause(); v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+dir/30));
+}
+function toggleShotSlow(){
+  var v=$("shotVideo"); if(!v||!v.src){ toast("קודם העלה או צלם סרטון"); return; }
+  shotState.slow=!shotState.slow; v.playbackRate=shotState.slow?0.25:1;
+  var b=$("shotSlowBtn"); if(b) b.textContent=shotState.slow?"מהירות רגילה":"הילוך אטי";
+  if(shotState.slow) v.play();
+}
+function markShotPoint(kind){
+  var v=$("shotVideo"); if(!v||!v.src){ toast("קודם העלה או צלם סרטון"); return; }
+  v.pause(); shotState.marks[kind]=v.currentTime;
+  var el=$("mark-"+kind); if(el) el.textContent="סומן ב־"+v.currentTime.toFixed(2)+" שניות · לחץ שוב לעדכון";
+}
+function finishShotCheck(){
+  if(!isPro()){ openPaywall("ניתוח זריקה מסרטון"); return; }
+  var answered=SHOT_CHECKS.filter(function(c){return shotState.answers[c.id];});
+  if(!answered.length){ toast("סמן לפחות נקודה אחת ברשימת הבדיקה"); return; }
+  var work=SHOT_CHECKS.filter(function(c){return shotState.answers[c.id]==="work";});
+  var unseen=SHOT_CHECKS.filter(function(c){return shotState.answers[c.id]==="unseen";});
+  var pick=work[0]||null, summary, drillId="";
+  if(pick){ summary="הנקודה הראשונה לעבודה: "+pick.tip; drillId=pick.drill; }
+  else if(unseen.length===answered.length) summary="מהסרטון הזה לא רואים מספיק. צלם מהצד, קרוב מספיק לראות את כל הגוף והסל, ואז בדוק שוב.";
+  else summary="לפי מה שסימנת, הנקודות שנראות תקינות. שמור על אותו שחרור וצלם שוב בעוד שבוע מאותה זווית כדי להשוות.";
+  var d=drillId?drillById(drillId):null;
+  store.shotChecks.unshift({date:new Date().toISOString(),marks:shotState.marks,answers:shotState.answers,summary:summary,drillId:drillId});
+  store.shotChecks=store.shotChecks.slice(0,20); save();
+  var box=$("shotResult");
+  if(box){ box.className="shot-result on";
+    box.innerHTML=esc(summary)+(d?'<div style="margin-top:12px"><button class="btn" onclick="openDrill(\''+d.id+'\')">פתח את התרגיל: '+esc(d.name)+'</button></div>':""); }
+  toast("הבדיקה נשמרה במכשיר");
+}
+
+/* share card */
+function drawProgressCard(){
+  var cv=$("shareCard"); if(!cv||!isPro()) return;
+  var x=cv.getContext("2d"), W=1080,H=1920,m=metrics();
+  try{ x.direction="rtl"; x.lang="he"; }catch(e){}
+  var pct=m.totalShots?Math.round(m.totalMakes/m.totalShots*100):null;
+  var grad=x.createLinearGradient(0,0,0,H); grad.addColorStop(0,"#ffffff"); grad.addColorStop(1,"#eaf0ff");
+  x.fillStyle=grad; x.fillRect(0,0,W,H);
+  x.fillStyle="#13265e"; x.fillRect(0,0,W,300);
+  x.fillStyle="#ff5a00"; x.fillRect(0,300,W,18);
+  x.textAlign="center";
+  var logo=document.querySelector(".logo");
+  if(logo&&logo.complete&&logo.naturalWidth){ try{ x.drawImage(logo,55,70,130,130); x.drawImage(logo,W-185,70,130,130);}catch(e){} }
+  else{ x.fillStyle="#ff5a00"; roundRectPath(x,55,70,130,130,32); x.fill();
+    roundRectPath(x,W-185,70,130,130,32); x.fill();
+    x.fillStyle="#ffffff"; x.font="900 62px Archivo, Heebo, sans-serif";
+    x.fillText("TP",120,158); x.fillText("TP",W-120,158); }
+  x.fillStyle="#ffffff";
+  x.font="900 80px Archivo, Heebo, sans-serif"; x.fillText("TOP PLAYER",W/2,145);
+  x.font="800 44px Heebo, sans-serif"; x.fillStyle="#c9d5f5"; x.fillText("ההתקדמות שלי",W/2,225);
+  function stat(cx,cy,big,label){
+    x.fillStyle="#ffffff"; roundRectPath(x,cx-205,cy-120,410,240,36); x.fill();
+    x.strokeStyle="#dbe3f5"; x.lineWidth=3; x.stroke();
+    x.fillStyle="#13265e"; x.font="900 96px Archivo, Heebo, sans-serif"; x.fillText(big,cx,cy+18);
+    x.fillStyle="#5f6d8a"; x.font="800 40px Heebo, sans-serif"; x.fillText(label,cx,cy+82);
+  }
+  stat(285,540,pct===null?"—":pct+"%","אחוזי קליעה");
+  stat(795,540,String(m.dayStreak),"ימים ברצף");
+  stat(285,830,String(m.sessions),"אימונים");
+  stat(795,830,String(m.totalMakes),"קליעות");
+  x.fillStyle="#13265e"; x.font="900 54px Heebo, sans-serif"; x.fillText("נקודות במשחקים",W/2,1085);
+  var games=(store.games||[]).slice(-8);
+  x.fillStyle="#ffffff"; roundRectPath(x,80,1140,920,430,36); x.fill();
+  x.strokeStyle="#dbe3f5"; x.lineWidth=3; x.stroke();
+  if(!games.length){
+    x.fillStyle="#5f6d8a"; x.font="800 44px Heebo, sans-serif";
+    x.fillText("עוד לא נרשמו משחקים",W/2,1335);
+    x.font="700 36px Heebo, sans-serif"; x.fillText("המשחק הראשון יופיע כאן",W/2,1405);
+  }else{
+    var max=Math.max.apply(null,games.map(function(g){return +g.points||0;}).concat([store.gameGoal||15,1]));
+    var base=1485, top=1215, bw=Math.min(82,760/games.length), gap=(820-bw*games.length)/Math.max(1,games.length-1);
+    var goalY=base-((store.gameGoal||15)/max)*(base-top);
+    x.strokeStyle="#13265e"; x.setLineDash([12,10]); x.lineWidth=4;
+    x.beginPath(); x.moveTo(115,goalY); x.lineTo(965,goalY); x.stroke(); x.setLineDash([]);
+    x.fillStyle="#13265e"; x.font="800 32px Heebo, sans-serif"; x.textAlign="left";
+    x.fillText("יעד "+(store.gameGoal||15),120,goalY-14); x.textAlign="center";
+    games.forEach(function(g,i){
+      var v=+g.points||0, h=Math.max(8,(v/max)*(base-top)), bx=130+i*(bw+gap);
+      x.fillStyle=i===games.length-1?"#13265e":"#ff5a00";
+      roundRectPath(x,bx,base-h,bw,h,14); x.fill();
+      x.fillStyle="#13265e"; x.font="900 40px Archivo, Heebo, sans-serif"; x.fillText(String(v),bx+bw/2,base-h-18);
+    });
+  }
+  if(!m.totalShots&&!games.length){
+    x.fillStyle="#5f6d8a"; x.font="800 36px Heebo, sans-serif";
+    x.fillText("מתחילים היום. הנתונים יתמלאו מהאימון הראשון",W/2,1665);
+  }
+  x.fillStyle="#ff5a00"; x.font="900 52px Archivo, Heebo, sans-serif";
+  x.fillText("top-player.vercel.app",W/2,1815);
+}
+function roundRectPath(x,a,b,w,h,r){
+  r=Math.min(r,w/2,h/2); x.beginPath();
+  x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r);
+  x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath();
+}
+function progressCardBlob(cb){
+  if(!isPro()){ openPaywall("כרטיס שיתוף התקדמות"); return; }
+  drawProgressCard();
+  var cv=$("shareCard"); if(!cv){ toast("פתח את לשונית ההתקדמות ונסה שוב"); return; }
+  cv.toBlob(function(blob){ if(blob) cb(blob); else toast("לא הצלחנו ליצור את התמונה"); },"image/png");
+}
+function downloadProgressCard(){
+  progressCardBlob(function(blob){
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="top-player-progress.png"; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    toast("הכרטיס ירד. אפשר להעלות אותו לסטורי");
+  });
+}
+function shareProgressCard(){
+  progressCardBlob(function(blob){
+    var file=new File([blob],"top-player-progress.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"ההתקדמות שלי ב־Top Player",text:"top-player.vercel.app"}).catch(function(){});
+    }else downloadProgressCard();
+  });
+}
+
+/* training reminder */
+function nextTrainingReminder(from){
+  var days=weeklyTrainingDays(), parts=(store.reminder.time||"17:00").split(":");
+  var now=from||new Date();
+  for(var i=0;i<15;i++){
+    var d=new Date(now); d.setDate(now.getDate()+i);
+    d.setHours(+parts[0]||17,+parts[1]||0,0,0);
+    if(days.indexOf(d.getDay())>=0&&d>now){
+      var when=i===0?"היום":i===1?"מחר":"יום "+DAY_NAMES[d.getDay()];
+      return {date:d,label:when+" ("+DAY_NAMES[d.getDay()]+") בשעה "+store.reminder.time};
+    }
+  }
+  return {date:null,label:"בחר ימי אימון בשאלון"};
+}
+function saveReminder(){
+  if(!isPro()){ openPaywall("תזכורת אימון"); return; }
+  var on=$("reminderOn"), time=$("reminderTime");
+  if(on) store.reminder.enabled=!!on.checked;
+  if(time&&/^\d{2}:\d{2}$/.test(time.value)) store.reminder.time=time.value;
+  save(); render();
+  toast(store.reminder.enabled?"התזכורת פעילה בימי האימון שלך":"התזכורת כבויה");
+}
+function enableReminderNotifications(){
+  if(!isPro()){ openPaywall("תזכורת אימון"); return; }
+  if(!("Notification" in window)){ toast("הדפדפן הזה לא תומך בהתראות. התזכורת תופיע בתוך האתר כשהוא פתוח"); return; }
+  Notification.requestPermission().then(function(p){
+    if(p==="granted"){ store.reminder.enabled=true; save(); toast("ההתראות אושרו. הן יגיעו כשהאתר פתוח או ברקע"); }
+    else toast("ההתראות לא אושרו. התזכורת עדיין תופיע בתוך האתר כשהוא פתוח");
+    render();
+  }).catch(function(){ toast("לא הצלחנו לבקש אישור התראות"); });
+}
+function fireTrainingReminder(test){
+  var m=metrics();
+  var title=test?"בדיקת תזכורת Top Player":"הגיע זמן להתאמן";
+  var body="האימון של היום מחכה. רצף נוכחי: "+m.dayStreak+" ימים. לא שוברים אותו.";
+  toast(title+": "+body);
+  if("Notification" in window&&Notification.permission==="granted"){
+    try{ new Notification(title,{body:body,tag:"top-player-training"}); }catch(e){}
+  }
+}
+function testReminder(){
+  if(!isPro()){ openPaywall("תזכורת אימון"); return; }
+  fireTrainingReminder(true);
+}
+function checkTrainingReminder(){
+  if(!isPro()||!store.reminder.enabled||!currentAccountEmail()) return;
+  var now=new Date(), days=weeklyTrainingDays();
+  if(days.indexOf(now.getDay())<0) return;
+  var parts=(store.reminder.time||"17:00").split(":");
+  var due=new Date(now); due.setHours(+parts[0]||17,+parts[1]||0,0,0);
+  if(now>=due&&now-due<12*3600000&&store.reminder.last!==todayKey(now)){
+    store.reminder.last=todayKey(now); save(); fireTrainingReminder(false);
+  }
+}
+function initPremiumReminders(){
+  setInterval(checkTrainingReminder,30000);
+  setTimeout(checkTrainingReminder,1500);
+}
+
+initPremiumReminders();
 initAuth();
 render();
 </script>
