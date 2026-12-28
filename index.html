@@ -57,10 +57,15 @@ input,select{font-family:inherit}
 .btn.orange{background:var(--orange);color:#fff}
 .btn.block{width:100%;padding:16px;font-size:18px;border-radius:16px}
 .btn:disabled{opacity:.45}
-.install-card{margin-top:14px;background:linear-gradient(140deg,#162c6b,var(--navy) 60%,#0d1c47);color:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 16px 36px rgba(19,38,94,.28)}
-.install-card h3{margin:0 0 4px;font-size:20px;font-weight:900}
-.install-card p{margin:0 0 12px;color:#c9d6f5;font-weight:600;line-height:1.5}
-.install-card .btn{width:100%;padding:16px;font-size:18px;border-radius:16px}
+.install-card{margin-top:18px;background:linear-gradient(135deg,#ff7a1a,var(--orange) 45%,#162c6b 130%);color:#fff;border-radius:24px;padding:18px;box-shadow:0 18px 40px rgba(255,90,0,.35);border:2px solid rgba(255,255,255,.65)}
+.install-card h3{margin:0 0 4px;font-size:23px;font-weight:900;line-height:1.2}
+.install-card p{margin:0 0 14px;color:#fff3e8;font-weight:700;line-height:1.5}
+.install-card .btn{width:100%;padding:17px;font-size:19px;border-radius:16px;background:#162c6b;box-shadow:0 10px 24px rgba(13,28,71,.45)}
+.install-row{display:flex;gap:12px;align-items:center}
+.install-badge{flex:0 0 auto;width:54px;height:54px;border-radius:15px;background:#162c6b;color:#ffb020;display:flex;align-items:center;justify-content:center;font-family:Archivo,Heebo,sans-serif;font-weight:900;font-size:22px;letter-spacing:.02em;box-shadow:0 8px 20px rgba(13,28,71,.4);border:2px solid rgba(255,255,255,.7)}
+.install-card.installed{margin-top:14px;background:#e9f7ee;color:#14532d;border:1.5px solid #b7e4c7;box-shadow:none;padding:12px 16px}
+.install-card.installed h3{font-size:17px;margin:0}
+.install-card.installed p{color:#2f6b45;margin:2px 0 0;font-size:14px}
 .voice-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .voice-bar .btn{padding:10px 16px;font-size:15px}
 .voice-bar select{border:1.5px solid var(--line);border-radius:999px;padding:10px 12px;font-weight:800;background:#fff;color:var(--navy)}
@@ -3779,6 +3784,7 @@ function viewHome(){
       '<span class="head-pill">'+(m.dayStreak>0?m.dayStreak+(m.dayStreak===1?" יום ברצף":" ימים ברצף"):"היום מתחילים")+'</span></div>'+
     '<h1>אימונים<span class="dot">.</span></h1>'+
     '<p class="hero-sub">אימונים ברמת ליגה. בלי תרגילי ילדים, בלי קיצורי דרך.</p>'+
+    installCardHtml()+
     '<div class="hero-cta">'+
       (!isPro()
         ? '<button class="btn" onclick="openPaywall()">פתח את כל 60 התרגילים</button>'+
@@ -3794,7 +3800,7 @@ function viewHome(){
       '<div class="stat"><b>'+m.totalMakes+'</b><span>קליעות</span></div>'+
       '<div class="stat"><b>'+pct+'%</b><span>אחוזי קליעה</span></div>'+
     '</div>'+
-    accessBannerHtml()+installCardHtml()+
+    accessBannerHtml()+
     (isPro()?dailyCardHtml()+weeklyHomeHtml()+gamesHomeHtml():lockedHomeHtml())+
     '<div class="card mission" style="margin-top:14px"><div style="flex:1"><b style="font-size:18px">משימת היום</b>'+
       '<div style="color:var(--muted);font-weight:600;margin:2px 0 10px">'+esc(mp.mission.label)+' · '+mp.value+'/'+mp.mission.target+'</div>'+
@@ -7103,11 +7109,12 @@ function isStandaloneApp(){
 }
 function installCardHtml(){
   if(isStandaloneApp())
-    return '<div class="install-card"><h3>Top Player מותקן ✓</h3>'+
+    return '<div class="install-card installed"><h3>Top Player מותקן ✓</h3>'+
       '<p>אתה פותח את האפליקציה ממסך הבית, בדיוק כמו שצריך.</p></div>';
-  return '<div class="install-card"><h3>שים את Top Player על מסך הבית</h3>'+
-    '<p>אייקון TP על המסך, פתיחה בלחיצה אחת כמו אפליקציה אמיתית, ועבודה גם בלי אינטרנט במגרש.</p>'+
-    '<button class="btn" onclick="installTopPlayer()">לחץ כדי להתקין את Top Player</button></div>';
+  return '<div class="install-card"><div class="install-row"><span class="install-badge" aria-hidden="true">TP</span>'+
+    '<span><h3>לחץ כדי להתקין את Top Player</h3>'+
+    '<p>אייקון על מסך הבית, נפתח כמו אפליקציה, עובד גם בלי אינטרנט במגרש.</p></span></div>'+
+    '<button class="btn" onclick="installTopPlayer()">התקן עכשיו</button></div>';
 }
 function installTopPlayer(){
   if(isStandaloneApp()){ toast("Top Player כבר מותקן ורץ כאפליקציה"); return; }
