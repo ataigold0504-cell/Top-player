@@ -1,0 +1,38 @@
+# Sends Top Player practice reminders via Firebase Cloud Messaging.
+# Runs every 5 minutes; the script only notifies users whose chosen
+# Israel-time reminder is due in this window, so nothing is sent at
+# other times. Requires the FIREBASE_SERVICE_ACCOUNT_JSON secret
+# (Settings -> Secrets and variables -> Actions). Without it the job
+# exits cleanly.
+name: Push reminders
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (log only, send nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send due reminders
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node tools/send-push-reminders.js
