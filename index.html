@@ -2323,9 +2323,9 @@ function verifyCodeSignature(name,email,plan,expiryKey,serial,sig){
 }
 function validatePersonalCode(name,email,input){
   var code=String(input||"").trim().replace(/\s+/g,"");
-  if(/^TP[MYT]-\d{6}-[A-Z0-9]{6}(-[A-Z0-9]{6})?$/i.test(code))
+  if(/^TP[MYTR]-\d{6}-[A-Z0-9]{6}(-[A-Z0-9]{6})?$/i.test(code))
     return Promise.resolve({ok:false,error:"זה קוד ישן שכבר לא עובד. פנה למי שנתן לך אותו וקבל קוד חדש, בלי תשלום נוסף."});
-  var m=code.match(/^TP([MYT])-(\d{6})-([A-Z0-9]{6})-([A-Za-z0-9_-]{80,90})$/i);
+  var m=code.match(/^TP([MYTR])-(\d{6})-([A-Z0-9]{6})-([A-Za-z0-9_-]{80,90})$/i);
   if(!m) return Promise.resolve({ok:false,error:"הקוד לא נראה תקין. בדוק שהעתקת אותו בדיוק כמו שקיבלת, בלי לפספס תווים."});
   if(!normName(name)) return Promise.resolve({ok:false,error:"צריך להכניס את השם שהקוד רשום עליו."});
   if(!normEmail(email))
@@ -2364,6 +2364,10 @@ function activateCode(){
     verifyAccountPassword(pass).then(function(v){
       if(!v.ok){ err.textContent=v.error; return; }
       var locks=store.codeLocks||{}, lock=locks[r.code];
+      if(lock&&r.plan==="R"){
+        err.textContent="קוד ההארכה של חבר מביא חבר כבר הופעל פעם אחת, ואי אפשר להפעיל אותו שוב.";
+        return;
+      }
       if(lock&&(normName(lock.name)!==normName(name)||normEmail(lock.email)!==email)){
         err.textContent="הקוד הזה כבר הופעל במשתמש אחד ("+lock.email+") ואי אפשר להפעיל אותו במשתמש אחר.";
         return;
@@ -2387,6 +2391,21 @@ function finishActivateCode(name,email,hash,r){
     store.access={type:"trial",name:cleanName,email:email,plan:"T",expiry:r.expiry,code:r.code,trialUsed:true};
     save(); closeScreen(); render(); window.scrollTo(0,0);
     toast("5 ימי הניסיון הופעל על המשתמש "+email+" — הכול פתוח עד "+fmtDateHe(r.expiry));
+    return;
+  }
+  if(r.plan==="R"){
+    /* referral reward: 14 free days added after the current expiry,
+       or from today if there is no active subscription. The date in
+       the code is only the last day to activate it. */
+    var base=(prev.email&&normEmail(prev.email)===email&&prev.expiry>Date.now()&&
+      (prev.type==="pro"||prev.type==="trial"))?prev.expiry:Date.now();
+    var newExpiry=base+14*86400000;
+    if(store.codeLocks[r.code]) store.codeLocks[r.code].expiry=newExpiry;
+    store.access={type:"pro",name:cleanName||prev.name||"",email:email,
+      plan:prev.type==="pro"&&prev.plan?prev.plan:"R",
+      expiry:newExpiry,code:r.code,trialUsed:!!prev.trialUsed||prev.type==="trial"};
+    save(); closeScreen(); render(); window.scrollTo(0,0);
+    toast("שבועיים חינם נוספו — הכול פתוח עד "+fmtDateHe(newExpiry));
     return;
   }
   store.access={type:"pro",name:cleanName,email:email,plan:r.plan,
@@ -2548,8 +2567,92 @@ function startTrial(){
     toast("5 ימי הניסיון התחילו — הכול פתוח עד "+fmtDateHe(expiry));
   });
 }
-function copyPayMsg(){
+
+/* ---------- friend brings friend: 2 free weeks, verified manually ----------
+   A subscriber shares a personal referral code/link. The friend mentions
+   the code when paying on Instagram; after the payment is verified by
+   hand, the referrer gets a signed 14-day extension code (plan R).
+   Nothing here is automatic and no payment data is collected. */
+function referralCodeFor(email){
+  var str="top-player-referral|"+normEmail(email), h=2166136261, i;
+  for(i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  var alpha="ABCDEFGHJKMNPQRSTUVWXYZ23456789", out="";
+  for(i=0;i<6;i++){ h=Math.imul(h^ (h>>>13),16777619); out+=alpha[Math.abs(h)%alpha.length]; }
+  return "REF-"+out;
+}
+function myReferralCode(){
+  var email=currentAccountEmail()||normEmail((store.access||{}).email||"");
+  return email?referralCodeFor(email):"";
+}
+function referralLink(){
+  return "https://top-player.vercel.app/?ref="+myReferralCode();
+}
+function validReferralCode(code){
+  return /^REF-[A-Z0-9]{6}$/.test(String(code||"").trim().toUpperCase());
+}
+function saveReferralFrom(){
+  var el=$("referralFrom"), err=$("referralError");
+  var code=el?el.value.trim().toUpperCase():"";
+  if(err) err.textContent="";
+  if(!code){ store.referralFrom=""; save(); toast("קוד ההפניה נמחק"); return; }
+  if(!validReferralCode(code)){
+    if(err) err.textContent="הקוד צריך להיראות ככה: REF-ABC123";
+    return;
+  }
+  if(code===myReferralCode()){
+    if(err) err.textContent="זה הקוד שלך עצמך. צריך את הקוד של החבר שהביא אותך.";
+    return;
+  }
+  store.referralFrom=code; save();
+  toast("נשמר. כשתשלם באינסטגרם, הקוד "+code+" יצורף להודעה");
+}
+function shareReferral(){
+  var text="אני מתאמן ב־Top Player — תוכנית אישית, אתגר יומי ומעקב משחקים. "+
+    "אם תעשה מנוי עם הקוד שלי "+myReferralCode()+" אני מקבל שבועיים חינם אחרי שהתשלום מאומת. "+
+    referralLink();
+  if(navigator.share){
+    navigator.share({title:"Top Player",text:text,url:referralLink()}).catch(function(){});
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      toast("הקישור והקוד הועתקו — שלח אותם לחבר");
+    },function(){ toast("הקוד שלך: "+myReferralCode()); });
+  }else toast("הקוד שלך: "+myReferralCode());
+}
+function referralCardHtml(a){
+  if(a.tier==="pro"||a.tier==="trial"){
+    return '<h2 class="sec">חבר מביא חבר — שבועיים חינם</h2><div class="card">'+
+      '<p style="margin:0 0 12px;font-weight:600;line-height:1.6">שתף את הקוד האישי שלך עם חבר. '+
+      'רק אם החבר <b>שילם מנוי במחיר מלא</b> וציין את הקוד שלך באינסטגרם, ואחרי שהתשלום מאומת אצלנו, '+
+      'תקבל קוד הארכה של <b>שבועיים חינם</b> שיתווספו לסוף המנוי שלך. '+
+      'הרשמה, ניסיון או כניסה חינמית של החבר לא מזכים. '+
+      'זה לא אוטומטי — האימות ידני, אז ההארכה מגיעה אחרי בדיקת התשלום המלא.</p>'+
+      '<div class="field"><label>הקוד האישי שלך</label>'+
+      '<input type="text" dir="ltr" style="text-align:left" readonly value="'+esc(myReferralCode())+'"></div>'+
+      '<div class="field" style="margin-top:12px"><label>הקישור לשיתוף</label>'+
+      '<input type="text" dir="ltr" style="text-align:left" readonly value="'+esc(referralLink())+'"></div>'+
+      '<button class="btn orange block" style="margin-top:14px" onclick="shareReferral()">שתף עם חבר</button>'+
+      '</div>';
+  }
+  return '<h2 class="sec">חבר מביא חבר</h2><div class="card">'+
+    '<p style="margin:0 0 12px;font-weight:600;line-height:1.6">חבר הביא אותך? הכנס את קוד ההפניה שלו כאן. '+
+    'רק אם תשלם <b>מנוי במחיר מלא</b> ותציין את הקוד באינסטגרם, ואחרי שהתשלום מאומת אצלנו, החבר יקבל <b>שבועיים חינם</b>. '+
+    'הרשמה, ניסיון או כניסה חינמית לא מזכים אותו. זה לא אוטומטי — האימות ידני.</p>'+
+    '<div class="field"><label for="referralFrom">קוד ההפניה של החבר</label>'+
+    '<input id="referralFrom" type="text" dir="ltr" style="text-align:left" placeholder="REF-ABC123" '+
+    'autocomplete="off" value="'+esc(store.referralFrom||"")+'"></div>'+
+    '<p class="q-error" id="referralError"></p>'+
+    '<button class="btn ghost block" onclick="saveReferralFrom()">שמור את הקוד</button>'+
+    '</div>';
+}
+function payMsgText(){
   var msg="היי רציתי לשלם";
+  if(store.referralFrom&&validReferralCode(store.referralFrom)&&
+     store.referralFrom!==myReferralCode())
+    msg+=". קוד חבר מביא חבר: "+store.referralFrom;
+  return msg;
+}
+function copyPayMsg(){
+  var msg=payMsgText();
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(msg).then(function(){
       toast("ההודעה הועתקה — אם היא לא מופיעה בצ׳אט, הדביקו אותה");
@@ -2590,7 +2693,7 @@ function openPaywall(feature){
       '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת קליעות, חיזוקים למניעת פציעות בתוכנית ומבחן התקדמות חודשי</li>'+
     '</ul></div>'+
     '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
-      '<a class="ig-pay" href="https://ig.me/m/top_player267?text=%D7%94%D7%99%D7%99%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%9C%D7%9D" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
+      '<a class="ig-pay" href="https://ig.me/m/top_player267?text='+encodeURIComponent(payMsgText())+'" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="#fff" stroke="none"/></svg>'+
       '<span class="ig-text"><b>לתשלום פנו באינסטגרם</b><span>@top_player267</span></span></a>'+
       '<ol class="pay-steps">'+
@@ -2615,6 +2718,7 @@ function openPaywall(feature){
       '<p class="q-error" id="payError"></p>'+
       '<button class="btn orange block" onclick="activateCode()">הפעל את המנוי</button>'+
     '</div>'+
+    referralCardHtml(a)+
   '</div>');
 }
 var $ = function(id){ return document.getElementById(id); };
@@ -6805,6 +6909,15 @@ function initPremiumReminders(){
     });
   }
   try{
+    var refMatch=location.search.match(/[?&]ref=(REF-[A-Za-z0-9]{6})\b/);
+    if(refMatch){
+      var refCode=refMatch[1].toUpperCase();
+      if(validReferralCode(refCode)&&refCode!==myReferralCode()){
+        store.referralFrom=refCode; save();
+      }
+      if(window.history&&history.replaceState)
+        history.replaceState(null,"",location.pathname+location.hash);
+    }
     if(/[?&]workout=today\b/.test(location.search)){
       setTimeout(openTodaysWorkout,600);
       if(window.history&&history.replaceState)
