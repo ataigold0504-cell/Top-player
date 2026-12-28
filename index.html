@@ -547,6 +547,7 @@ details.more-fields[open]>summary::after{content:" ▴"}
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 // catalog.ts
 var ZONES = [
@@ -6653,14 +6654,14 @@ function saveReminder(){
   var on=$("reminderOn"), time=$("reminderTime");
   if(on) store.reminder.enabled=!!on.checked;
   if(time&&/^\d{2}:\d{2}$/.test(time.value)) store.reminder.time=time.value;
-  save(); scheduleTrainingNotification(); render();
+  save(); scheduleTrainingNotification(); registerPushSubscription(); render();
   toast(store.reminder.enabled?"התזכורת פעילה בימי האימון שלך":"התזכורת כבויה");
 }
 function enableReminderNotifications(){
   if(!isPro()){ openPaywall("תזכורת אימון"); return; }
   if(!("Notification" in window)){ toast("הדפדפן הזה לא תומך בהתראות. התזכורת תופיע בתוך האתר כשהוא פתוח"); return; }
   Notification.requestPermission().then(function(p){
-    if(p==="granted"){ store.reminder.enabled=true; save(); scheduleTrainingNotification(); toast("ההתראות אושרו. הן יגיעו כשהאתר פתוח או ברקע"); }
+    if(p==="granted"){ store.reminder.enabled=true; save(); scheduleTrainingNotification(); registerPushSubscription(); toast("ההתראות אושרו. הן יגיעו כשהאתר פתוח או ברקע"); }
     else toast("ההתראות לא אושרו. התזכורת עדיין תופיע בתוך האתר כשהוא פתוח");
     render();
   }).catch(function(){ toast("לא הצלחנו לבקש אישור התראות"); });
@@ -6713,6 +6714,34 @@ function scheduleTrainingNotification(){
     return reg.showNotification("Top Player",opts);
   }).catch(function(){});
 }
+/* Web Push (Firebase Cloud Messaging) for reminders when the app is
+   closed. Dormant until the public VAPID key from the Firebase console
+   (Project settings > Cloud Messaging > Web Push certificates) is set
+   here. The VAPID public key is safe to ship; the private key and any
+   service-account key must never be in this file or in GitHub code.
+   Sending still needs a sender with a private credential (see
+   PUSH-SETUP.md); without it the local reminder above is the fallback. */
+var FCM_VAPID_PUBLIC_KEY="";
+function registerPushSubscription(){
+  if(!FCM_VAPID_PUBLIC_KEY) return Promise.resolve({ok:false,reason:"no-vapid-key"});
+  if(!window.firebase||!firebase.messaging) return Promise.resolve({ok:false,reason:"no-messaging"});
+  if(!("Notification" in window)||Notification.permission!=="granted")
+    return Promise.resolve({ok:false,reason:"no-permission"});
+  if(!("serviceWorker" in navigator)) return Promise.resolve({ok:false,reason:"no-sw"});
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var messaging=firebase.messaging();
+    return navigator.serviceWorker.ready.then(function(reg){
+      return messaging.getToken({vapidKey:FCM_VAPID_PUBLIC_KEY,serviceWorkerRegistration:reg});
+    }).then(function(token){
+      if(!token) return {ok:false,reason:"no-token"};
+      store.pushSubscription={token:token,email:currentAccountEmail(),
+        days:weeklyTrainingDays(),time:store.reminder.time,updatedAt:new Date().toISOString()};
+      save();
+      return {ok:true};
+    }).catch(function(){ return {ok:false,reason:"token-error"}; });
+  }catch(e){ return Promise.resolve({ok:false,reason:"init-error"}); }
+}
 function testReminder(){
   if(!isPro()){ openPaywall("תזכורת אימון"); return; }
   fireTrainingReminder(true);
@@ -6731,6 +6760,7 @@ function initPremiumReminders(){
   setInterval(checkTrainingReminder,30000);
   setTimeout(checkTrainingReminder,1500);
   scheduleTrainingNotification();
+  registerPushSubscription();
   if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener){
     navigator.serviceWorker.addEventListener("message",function(e){
       if(e.data&&e.data.type==="open-workout") openTodaysWorkout();
@@ -7187,24 +7217,10 @@ function installTopPlayer(){
     p.prompt();
     if(p.userChoice) p.userChoice.then(function(c){
       if(c&&c.outcome==="accepted") toast("מתקין את Top Player. חפש את אייקון TP במסך הבית");
-      else openInstallHelp();
-    }).catch(openInstallHelp);
+    }).catch(function(){});
     return;
   }
-  openInstallHelp();
-}
-function openInstallHelp(){
-  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent||"");
-  var steps=ios
-    ? '<p><b>באייפון:</b></p><p>1. לחץ על כפתור השיתוף למטה בספארי (ריבוע עם חץ למעלה)</p>'+
-      '<p>2. גלול ובחר ״הוסף למסך הבית״</p><p>3. לחץ ״הוסף״ — אייקון TP יופיע על המסך</p>'
-    : '<p><b>באנדרואיד:</b></p><p>1. לחץ על שלוש הנקודות למעלה בכרום</p>'+
-      '<p>2. בחר ״התקנת הדף כאפליקציה״ או ״הוסף למסך הבית״</p>'+
-      '<p>3. אשר ״התקן״ או ״הוסף״ — אייקון TP יופיע על המסך</p>'+
-      '<p>אם ההתקנה נתקעת ולא מופיע אייקון, בחר ״יצירת קיצור דרך״ — זה נראה ועובד כמעט אותו דבר.</p>';
-  openScreen('<div class="wrap" style="padding-top:36px"><h2 class="sec">התקנת Top Player</h2>'+
-    '<div class="card">'+steps+
-    '<button class="btn block" style="margin-top:14px" onclick="closeScreen();render()">הבנתי</button></div></div>');
+  toast("ההתקנה תהיה זמינה בעוד רגע, נסה שוב");
 }
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener("load",function(){

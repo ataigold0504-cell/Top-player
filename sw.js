@@ -1,7 +1,7 @@
 /* Top Player service worker: app shell cache for install + offline court use.
    Navigations are network-first so updates arrive immediately; cache is only
    a fallback when offline. Cross-origin (Firebase etc.) is never cached. */
-var CACHE = "top-player-v2";
+var CACHE = "top-player-v3";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon.svg", "./icons/maskable.svg"];
 self.addEventListener("install", function (e) {
@@ -58,3 +58,23 @@ self.addEventListener("notificationclick", function (e) {
     })
   );
 });
+
+/* Firebase Cloud Messaging background messages (app closed/background).
+   The web config below is the public Firebase web identifier already
+   shipped in index.html, not a private key. Dormant until a sender with
+   a private credential actually sends a push. */
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+  firebase.initializeApp({"apiKey": "AIzaSyBQrMR8BBsIZ9NAv2pX0ai8ydwf5vd1ibU", "authDomain": "top-player-9180a.firebaseapp.com", "projectId": "top-player-9180a", "storageBucket": "top-player-9180a.firebasestorage.app", "messagingSenderId": "558155504394", "appId": "1:558155504394:web:b8c6df0e413e561034b8f3"});
+  var messaging = firebase.messaging();
+  messaging.onBackgroundMessage(function (payload) {
+    var title = (payload.notification && payload.notification.title) || "Top Player";
+    var body = (payload.notification && payload.notification.body) ||
+      "היום יש לך אימון! היכנס כדי להתחיל!";
+    self.registration.showNotification(title, {
+      body: body, icon: "icons/icon.svg", badge: "icons/icon.svg",
+      tag: "top-player-training", data: { url: "./?workout=today" }
+    });
+  });
+} catch (e) {}
