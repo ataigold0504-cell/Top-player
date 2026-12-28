@@ -530,6 +530,14 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .strength-block h4{margin:0 0 6px;color:var(--navy);font-size:17px}
 .strength-block ul{margin:8px 0;padding-inline-start:20px;line-height:1.65;font-weight:700}
 .strength-block .why{color:var(--muted);font-weight:700;line-height:1.55}
+.warmup-block{background:#fff;border:1.5px solid #ffd2b8;border-radius:18px;padding:14px 16px;margin:12px 0}
+.warmup-block h4{margin:0 0 6px;color:var(--navy);font-size:17px}
+.warmup-block ul{margin:8px 0;padding-inline-start:20px;line-height:1.65;font-weight:700}
+.warmup-block .why{color:var(--muted);font-weight:700;line-height:1.55}
+.one-block{background:#eef4ff;border:1.5px solid #b9d2ff;border-radius:18px;padding:14px 16px;margin:12px 0}
+.one-block h4{margin:0 0 6px;color:var(--navy);font-size:17px}
+.one-block ul{margin:8px 0;padding-inline-start:20px;line-height:1.65;font-weight:700}
+.one-block .why{color:var(--muted);font-weight:700;line-height:1.55}
 .month-chart{display:flex;align-items:flex-end;gap:10px;height:130px;margin:14px 0 4px}
 .month-chart .mc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
 .month-chart .mc i{display:block;width:100%;max-width:52px;background:var(--orange);border-radius:10px 10px 4px 4px;min-height:4px}
@@ -1879,6 +1887,12 @@ function buildPersonalPlan(answers) {
     addFirstOf(["eyes-up", "cross-front", "two-ball"]);
   else
     addFirstOf(["right-weak-fix", "eyes-up", "pound-right"]);
+  /* with a partner, one-on-one moves go into the plan itself */
+  if (answers.partner === "יש לי שותף לאחד על אחד" || answers.partner === "לפעמים יש שותף") {
+    addFirstOf(["hesitation-cross", "hesitation-go", "jab-go"]);
+    addFirstOf(["hesitation-stepback", "crossover-pullup", "step-back-shot"]);
+    addFirstOf(["triple-threat", "first-step", "speed-change"]);
+  }
   const hardestList = (Array.isArray(answers.hardest) ? answers.hardest : answers.hardest ? [answers.hardest] : [])
     .filter((label) => HARDEST_CATEGORY[label]);
   /* what the player typed in the last question goes first */
@@ -2166,6 +2180,8 @@ function ensureStoreShape(s){
   if(!Array.isArray(s.shotChecks)) s.shotChecks=[];
   if(!Array.isArray(s.monthlyTests)) s.monthlyTests=[];
   if(!s.strengthDone||typeof s.strengthDone!=="object") s.strengthDone={};
+  if(!s.warmupDone||typeof s.warmupDone!=="object") s.warmupDone={};
+  if(!s.oneOnOneDone||typeof s.oneOnOneDone!=="object") s.oneOnOneDone={};
   if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
@@ -2957,7 +2973,7 @@ function weeklyDayHtml(e){
       (e.tag?" · "+esc(e.tag):"")+'</span><h3>'+esc(e.title)+'</h3></span>'+
     (e.type==="train"?'<span class="tag" style="margin-inline-start:auto">'+e.minutes+' דק׳</span>':"")+
     '</div><p>'+esc(e.desc)+'</p>'+
-    (e.type==="train"?strengthBlockHtml(e):"")+
+    (e.type==="train"?oneOnOneBlockHtml(e)+strengthBlockHtml(e):"")+
     (drills.length?'<details><summary>התרגילים ('+drills.length+')</summary><div>'+
       drills.map(function(d,i){
         return '<button class="plan-row" onclick="openDrill(\''+d.id+'\')"><span class="n">'+(i+1)+'</span>'+
@@ -3904,7 +3920,7 @@ function viewWorkouts(){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     html+='<div class="big-card" style="margin-bottom:14px"><h3>התוכנית האישית שלי</h3>'+
       '<p>'+plan.length+' תרגילים · כ-'+mins+' דקות · '+esc(store.answers.position)+' · יד חלשה: '+esc(store.answers.weakHand)+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+'</p>'+
-      strengthTodayHtml()+
+      oneOnOneTodayHtml()+strengthTodayHtml()+
       '<button class="btn" onclick="startPlan()">התחל</button> '+
       '<button class="btn ghost" onclick="openQuiz()">שנה תשובות</button></div>';
   }
@@ -5362,6 +5378,7 @@ var QUESTIONS=[
   {key:"trainingDays",q:"באיזה ימים אתה מתאמן לבד?",multi:true,hint:"בחר את הימים שאתה הולך למגרש לבד — לא את ימי האימון בקבוצה. התוכנית השבועית תשים אימון בדיוק בימים שבחרת, ובשאר הימים מנוחה.",opts:["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"],labels:["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","שבת"]},
   {key:"level",q:"מה הרמה שלך?",opts:["מתחיל","בינוני","מתקדם","משחק בליגה"]},
   {key:"place",q:"איפה אתה מתאמן?",opts:["מגרש עם סל","מגרש בלי סל","בבית"]},
+  {key:"partner",q:"יש לך שותף לאחד על אחד?",hint:"אם יש שותף, נשלב באימונים אחד על אחד אמיתי מול שומר. אם אין, התוכנית נשארת לבד בלי שום חור.",opts:["יש לי שותף לאחד על אחד","לפעמים יש שותף","אין לי שותף, מתאמן לבד"]},
   {key:"pain",q:"יש משהו שכואב או פציעה שחוזרים ממנה?",multi:true,opts:["אין","קרסול","ברך","גב","אחר"]},
   {key:"note",q:"תרצה לספר לנו עוד משהו?",type:"text",optional:true,
    hint:"לא חייבים. אבל אם תכתוב, התוכנית והמאמן יתחשבו בזה.",
@@ -6370,7 +6387,7 @@ function viewProgress(){
 function exportData(){
   var data={};
   ["answers","sessions","games","missionXp","dailyXp","weeklyDone","gameGoal",
-   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail","reminder","shotChecks","monthlyTests","strengthDone","hoopBox"].forEach(function(k){
+   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail","reminder","shotChecks","monthlyTests","strengthDone","warmupDone","oneOnOneDone","hoopBox"].forEach(function(k){
     if(store[k]!==undefined) data[k]=JSON.parse(JSON.stringify(store[k]));
   });
   var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -6466,7 +6483,7 @@ function premiumToolsHtml(){
   '<div class="tool-actions"><button class="btn" onclick="openHoopCam()">פתח מצלמת סל</button></div></section>'+
 
   '<section class="card premium-tool"><h3>חיזוקים למניעת פציעות</h3>'+
-  '<p>חיזוק קצר לגוף, לרגליים, לקרסול ולכתפיים, מותאם לגיל ולמה שכתבת בשאלון, ומשולב בימי האימון לבד בתוכנית השבועית בלי להעמיס על ימי קבוצה. '+
+  '<p>קודם חימום קצר של 3–5 דקות, לא ישר כוח, ואז חיזוק לגוף, לרגליים, לקרסול ולכתפיים, מותאם לגיל ולמה שכתבת בשאלון, בימי האימון לבד בתוכנית השבועית בלי להעמיס על ימי קבוצה. '+
   'המטרה: גוף חזק ויציב יותר כדי להקטין סיכון לפציעות. זו לא הבטחה רפואית, ואם יש כאב עוצרים ומדברים עם מבוגר או רופא.</p>'+
   strengthTodayHtml()+'</section>'+
 
@@ -6796,6 +6813,89 @@ function initPremiumReminders(){
   }catch(e){}
 }
 
+/* ---------- warmup before strength + one-on-one with a partner ---------- */
+function hasPartner(){
+  var a=store.answers||{};
+  return a.partner==="יש לי שותף לאחד על אחד"||a.partner==="לפעמים יש שותף";
+}
+function warmupItems(){
+  var pr=strengthProfile(), pain=pr.pain, young=pr.age!==null&&pr.age<=12;
+  var legPain=pain.indexOf("קרסול")>=0||pain.indexOf("ברך")>=0;
+  var items=[];
+  items.push(legPain
+    ? "דקה הליכה מהירה סביב המגרש, בלי קפיצות ובלי כאב"
+    : "דקה ריצה קלה סביב המגרש, קצב שיחה");
+  items.push(pain.indexOf("כתף")>=0
+    ? "30 שניות סיבובי מפרקים: קרסוליים, ברכיים, ירכיים, וכתפיים בסיבובים קטנים ועדינים"
+    : "30 שניות סיבובי מפרקים: קרסוליים, ברכיים, ירכיים וכתפיים, 5 סיבובים לכל כיוון");
+  items.push(pain.indexOf("ברך")>=0
+    ? "לאנג׳ים קצרים ורדודים לאחור, 5 לכל רגל, רק עד איפה שנוח"
+    : "לאנג׳ים קלים בהליכה, "+(young?"5":"6")+" לכל רגל, גב זקוף");
+  items.push(pain.indexOf("גב")>=0
+    ? "הנפות רגליים קדימה־אחורה בעדינות, 6 לכל רגל, בלי למשוך את הגב"
+    : "מתיחות דינמיות: הנפות רגליים קדימה־אחורה ולצדדים, 6 לכל רגל, וסיבובי ידיים גדולים");
+  items.push(legPain
+    ? "עליות עקב אטיות בשתי רגליים × 10, בלי לקפוץ"
+    : "קפיצות קלות במקום × "+(young?"10":"15")+", נחיתה רכה על כריות כף הרגל");
+  return items;
+}
+function warmupBlockHtml(entry){
+  if(!isPro()) return "";
+  var key=entry&&entry.key?entry.key:todayKey();
+  var done=!!(store.warmupDone&&store.warmupDone[key]);
+  var young=strengthProfile().age!==null&&strengthProfile().age<=12;
+  return '<div class="warmup-block"><h4>חימום לפני כוח · '+(young?"כ־3 דקות":"כ־4 דקות")+'</h4>'+
+    '<p class="why">לא ישר מתחילים כוח. קודם מחממים את הגוף והמפרקים, ואז עוברים לחיזוקים. '+
+    'החימום מותאם לגיל ולמה שכתבת בשאלון. אם משהו כואב, עוצרים.</p>'+
+    '<ul>'+warmupItems().map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul>'+
+    '<button class="btn '+(done?"ghost":"")+'" onclick="toggleWarmupDone(\''+key+'\')">'+
+    (done?"החימום הושלם ✓ · בטל סימון":"סמן חימום כהושלם")+'</button></div>';
+}
+function toggleWarmupDone(key){
+  if(!isPro()){ openPaywall("חימום וחיזוקים"); return; }
+  store.warmupDone=store.warmupDone||{};
+  if(store.warmupDone[key]){ delete store.warmupDone[key]; toast("סימון החימום בוטל"); }
+  else { store.warmupDone[key]=1; toast("חימום הושלם. עכשיו אפשר כוח"); }
+  save(); render();
+}
+var ONE_ON_ONE=[
+  {name:"אחד על אחד: הטעיית היסוס והחלטה",minutes:10,
+   rules:["מתחילים מהשלשה למעלה. מקסימום 3 כדרורים להתקפה.","הטעיית היסוס אחת, ואז החלטה מיד: חדירה, קרוס לצד השני או סטפ־בק. בלי לעצור באמצע.","סל רגיל = נקודה, שלשה = 2. ראשון ל־7 מנצח. אחרי כל 5 התקפות מחליפים תפקידים, ככה גם ההגנה עובדת."]},
+  {name:"אחד על אחד: קרוס וחדירה ליד החלשה",minutes:10,
+   rules:["מתחילים מהאגף, חייבים לתקוף קודם לצד היד החלשה.","קרוס חד אחד וחדירה עד הסל, סיומת ביד החלשה או עצירה לקליעה.","סל = נקודה, סל ביד החלשה = 2. ראשון ל־7. עבירה = התקפה חדשה, בלי ויכוחים."]},
+  {name:"אחד על אחד: סטפ־בק מול שומר קרוב",minutes:10,
+   rules:["השומר מתחיל קרוב, יד על הכדור. תוקפים צעד אחד פנימה כדי למכור חדירה.","אז סטפ־בק וזריקה, או אם השומר קפץ, חדירה לידו עד הסל.","זריקה נכנסת = נקודה, שלשה = 2. ראשון ל־7, מחליפים תפקידים אחרי כל 5 התקפות."]},
+  {name:"אחד על אחד: כדור תחת לחץ",minutes:10,
+   rules:["השומר לוחץ מהחצי עד השלשה. המטרה הראשונה: להגיע למעלה בלי לאבד כדור, גב לשומר כשצריך.","מהשלשה יש 5 שניות לתקוף: חדירה, קרוס או זריקה.","הגעה למעלה בלי איבוד = נקודה, סל = עוד נקודה. איבוד = נקודה לשומר. ראשון ל־9."]}
+];
+function oneOnOneBlockHtml(entry){
+  if(!isPro()||!hasPartner()) return "";
+  var key=entry&&entry.key?entry.key:todayKey();
+  var dayIdx=entry&&typeof entry.dayIdx==="number"?entry.dayIdx:new Date().getDay();
+  var block=ONE_ON_ONE[Math.abs(dayIdx)%ONE_ON_ONE.length];
+  var done=!!(store.oneOnOneDone&&store.oneOnOneDone[key]);
+  var sometimes=(store.answers||{}).partner==="לפעמים יש שותף";
+  return '<div class="one-block"><h4>'+esc(block.name)+' · כ־'+block.minutes+' דקות</h4>'+
+    '<p class="why">'+(sometimes
+      ? "בחרת שלפעמים יש שותף. אם הוא הגיע היום, זה הבלוק שלכם. אם לא, דלג עליו והמשך בתוכנית לבד, בלי חור באימון."
+      : "יש לך שותף, אז האימון כולל אחד על אחד אמיתי מול שומר, לא רק תרגילים לבד.")+'</p>'+
+    '<ul>'+block.rules.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul>'+
+    '<button class="btn '+(done?"ghost":"")+'" onclick="toggleOneOnOneDone(\''+key+'\')">'+
+    (done?"האחד על אחד הושלם ✓ · בטל סימון":"סמן אחד על אחד כהושלם")+'</button></div>';
+}
+function oneOnOneTodayHtml(){
+  var today=weeklyPlan(0).filter(function(e){return e.isToday;})[0];
+  if(today&&today.type!=="train") return "";
+  return oneOnOneBlockHtml(today||{key:todayKey(),dayIdx:new Date().getDay()});
+}
+function toggleOneOnOneDone(key){
+  if(!isPro()){ openPaywall("אחד על אחד"); return; }
+  store.oneOnOneDone=store.oneOnOneDone||{};
+  if(store.oneOnOneDone[key]){ delete store.oneOnOneDone[key]; toast("סימון האחד על אחד בוטל"); }
+  else { store.oneOnOneDone[key]=1; toast("אחד על אחד הושלם. ככה בונים מהלך"); }
+  save(); render();
+}
+
 /* ---------- premium: strength for injury prevention ---------- */
 function strengthProfile(){
   var a=store.answers||{};
@@ -6842,7 +6942,8 @@ function strengthBlockHtml(entry){
   var dayIdx=entry&&typeof entry.dayIdx==="number"?entry.dayIdx:new Date().getDay();
   var ex=strengthExercises(dayIdx);
   var done=!!(store.strengthDone&&store.strengthDone[key]);
-  return '<div class="strength-block"><h4>חיזוקים למניעת פציעות · כ־8 דקות בסוף האימון</h4>'+
+  return warmupBlockHtml(entry)+
+    '<div class="strength-block"><h4>חיזוקים למניעת פציעות · כ־8 דקות, אחרי החימום</h4>'+
     '<p class="why">חלק מהתוכנית שלך, בימי האימון לבד בלבד, כדי לא להעמיס על ימי קבוצה. '+
     esc(strengthProfile().dose.label)+'. המטרה היא גוף חזק ויציב יותר ולהקטין סיכון לפציעות, בלי הבטחות רפואיות. אם משהו כואב, עוצרים ומדברים עם מבוגר או רופא.</p>'+
     '<ul>'+ex.map(function(e){
