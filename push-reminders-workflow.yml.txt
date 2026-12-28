@@ -1,0 +1,33 @@
+name: Top Player push reminders
+
+# Free scheduled sender for training reminders. The Firebase
+# service-account JSON lives only in the FIREBASE_SERVICE_ACCOUNT_JSON
+# repository secret (Settings > Secrets and variables > Actions).
+# Until that secret exists the job exits cleanly and sends nothing.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print only, send nothing)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Send due training reminders
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node scripts/send-push.mjs
