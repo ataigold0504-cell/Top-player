@@ -1,0 +1,27 @@
+{
+  "name": "Top Player — אימון כדורסל",
+  "short_name": "Top Player",
+  "description": "אימוני כדורסל ברמת ליגה: תוכנית אישית, 60 תרגילים, אתגר יומי, מעקב משחקים ומאמן AI.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef1f7",
+  "theme_color": "#13265e",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
