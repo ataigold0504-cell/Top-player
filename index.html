@@ -6424,8 +6424,8 @@ function premiumToolsHtml(){
   '<button class="btn ghost" onclick="downloadProgressCard()">הורד תמונה</button></div></section>'+
 
   '<section class="card premium-tool"><h3>תזכורת אימון ורצף</h3>'+
-  '<p>התזכורת עובדת בימי האימון לבד שבחרת בשאלון: <b>'+esc(trainingDaysText(store.answers))+'</b>. '+
-  'בכנות: באתר סטטי בלי שרת התראה מגיעה כשהאתר פתוח או פתוח ברקע בדפדפן. אם האתר סגור לגמרי, אי אפשר להבטיח התראה.</p>'+
+  '<p>התזכורת עובדת בימי האימון לבד שבחרת בשאלון: <b>'+esc(trainingDaysText(store.answers))+'</b>, בשעה שבחרת, בנוסח ״היום יש לך אימון! היכנס כדי להתחיל!״ ולחיצה עליה פותחת את האימון של היום. '+
+  'בכנות: בלי שרת push אי אפשר להבטיח התראה כשהאפליקציה סגורה לגמרי. כשהאתר פתוח או ברקע ההתראה מגיעה; במכשירים ובדפדפנים שתומכים בתזמון מקומי היא נקבעת מראש, אבל התמיכה בזה חלקית ותלויה במכשיר.</p>'+
   '<div class="next-training">האימון הבא: <b>'+esc(next.label)+'</b><br>רצף נוכחי: <b>'+m.dayStreak+' ימים</b> · רצף אתגר יומי: <b>'+m.dailyStreak+' ימים</b></div>'+
   '<div class="reminder-row"><label class="switch-line"><input type="checkbox" id="reminderOn" '+(store.reminder.enabled?"checked":"")+' onchange="saveReminder()"> תזכורת פעילה</label>'+
   '<label style="font-weight:900;color:var(--navy)">שעה <input type="time" id="reminderTime" value="'+esc(store.reminder.time)+'" onchange="saveReminder()"></label></div>'+
@@ -6648,26 +6648,65 @@ function saveReminder(){
   var on=$("reminderOn"), time=$("reminderTime");
   if(on) store.reminder.enabled=!!on.checked;
   if(time&&/^\d{2}:\d{2}$/.test(time.value)) store.reminder.time=time.value;
-  save(); render();
+  save(); scheduleTrainingNotification(); render();
   toast(store.reminder.enabled?"התזכורת פעילה בימי האימון שלך":"התזכורת כבויה");
 }
 function enableReminderNotifications(){
   if(!isPro()){ openPaywall("תזכורת אימון"); return; }
   if(!("Notification" in window)){ toast("הדפדפן הזה לא תומך בהתראות. התזכורת תופיע בתוך האתר כשהוא פתוח"); return; }
   Notification.requestPermission().then(function(p){
-    if(p==="granted"){ store.reminder.enabled=true; save(); toast("ההתראות אושרו. הן יגיעו כשהאתר פתוח או ברקע"); }
+    if(p==="granted"){ store.reminder.enabled=true; save(); scheduleTrainingNotification(); toast("ההתראות אושרו. הן יגיעו כשהאתר פתוח או ברקע"); }
     else toast("ההתראות לא אושרו. התזכורת עדיין תופיע בתוך האתר כשהוא פתוח");
     render();
   }).catch(function(){ toast("לא הצלחנו לבקש אישור התראות"); });
 }
+function trainingNotificationOptions(){
+  return {body:"היום יש לך אימון! היכנס כדי להתחיל!",tag:"top-player-training",
+    icon:"icons/icon.svg",badge:"icons/icon.svg",renotify:true,
+    data:{url:"./?workout=today"}};
+}
 function fireTrainingReminder(test){
-  var m=metrics();
-  var title=test?"בדיקת תזכורת Top Player":"הגיע זמן להתאמן";
-  var body="האימון של היום מחכה. רצף נוכחי: "+m.dayStreak+" ימים. לא שוברים אותו.";
-  toast(title+": "+body);
-  if("Notification" in window&&Notification.permission==="granted"){
-    try{ new Notification(title,{body:body,tag:"top-player-training"}); }catch(e){}
+  var title="Top Player";
+  toast("היום יש לך אימון! היכנס כדי להתחיל!");
+  if(!("Notification" in window)||Notification.permission!=="granted") return;
+  var opts=trainingNotificationOptions();
+  if("serviceWorker" in navigator&&navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(function(reg){
+      return reg.showNotification(title,opts);
+    }).catch(function(){
+      try{ var n=new Notification(title,opts);
+        n.onclick=function(){ window.focus(); openTodaysWorkout(); n.close(); }; }catch(e){}
+    });
+  }else{
+    try{ var n2=new Notification(title,opts);
+      n2.onclick=function(){ window.focus(); openTodaysWorkout(); n2.close(); }; }catch(e){}
   }
+}
+function openTodaysWorkout(){
+  if(!isPro()){ openPaywall("תזכורת אימון"); return; }
+  startPlan();
+}
+/* Local scheduled notification where the browser supports Notification
+   Triggers (some Chrome/Android). Support is partial: without it the
+   in-page timer below is the fallback, and a fully closed app cannot be
+   promised a notification without a push server. */
+function scheduleTrainingNotification(){
+  if(!isPro()||!store.reminder.enabled) return;
+  if(!("Notification" in window)||Notification.permission!=="granted") return;
+  if(!("serviceWorker" in navigator)||!("TimestampTrigger" in window)) return;
+  var next=nextTrainingReminder();
+  if(!next.date) return;
+  navigator.serviceWorker.ready.then(function(reg){
+    if(!reg.showNotification) return;
+    var opts=trainingNotificationOptions();
+    opts.showTrigger=new TimestampTrigger(next.date.getTime());
+    if(reg.getNotifications){
+      return reg.getNotifications({tag:"top-player-training",includeTriggered:true})
+        .then(function(list){ list.forEach(function(n){ n.close(); }); })
+        .then(function(){ return reg.showNotification("Top Player",opts); });
+    }
+    return reg.showNotification("Top Player",opts);
+  }).catch(function(){});
 }
 function testReminder(){
   if(!isPro()){ openPaywall("תזכורת אימון"); return; }
@@ -6686,6 +6725,19 @@ function checkTrainingReminder(){
 function initPremiumReminders(){
   setInterval(checkTrainingReminder,30000);
   setTimeout(checkTrainingReminder,1500);
+  scheduleTrainingNotification();
+  if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener){
+    navigator.serviceWorker.addEventListener("message",function(e){
+      if(e.data&&e.data.type==="open-workout") openTodaysWorkout();
+    });
+  }
+  try{
+    if(/[?&]workout=today\b/.test(location.search)){
+      setTimeout(openTodaysWorkout,600);
+      if(window.history&&history.replaceState)
+        history.replaceState(null,"",location.pathname+location.hash);
+    }
+  }catch(e){}
 }
 
 /* ---------- premium: strength for injury prevention ---------- */
