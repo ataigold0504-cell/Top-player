@@ -1,0 +1,25 @@
+rules_version = '2';
+// Top Player push subscriptions: a signed-in user may write only their
+// own subscription document (doc id starts with their uid) and nobody
+// can read subscriptions from the client. The scheduled sender reads
+// them with a service account, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /pushSubscriptions/{docId} {
+      allow create, update: if request.auth != null
+        && docId.matches(request.auth.uid + '_.*')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 20
+        && request.resource.data.days is list
+        && request.resource.data.time is string
+        && request.resource.data.enabled is bool;
+      allow delete: if request.auth != null
+        && docId.matches(request.auth.uid + '_.*');
+      allow read: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
