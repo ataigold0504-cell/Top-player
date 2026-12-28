@@ -499,6 +499,21 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .shot-result{display:none;background:#fff1e8;border:1.5px solid #ffd2b8;border-radius:18px;padding:15px;margin-top:14px;line-height:1.6;font-weight:700;color:var(--ink)}
 .shot-result.on{display:block}
 .locked-tools li{margin:7px 0}
+.hoop-box{position:absolute;border:3px solid var(--orange);border-radius:14px;box-shadow:0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 2px rgba(255,255,255,.35);pointer-events:none}
+.hoop-box::after{content:"הסל כאן";position:absolute;top:-30px;inset-inline-start:0;background:var(--orange);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.hoop-status{background:#e3ebfd;border-radius:16px;padding:13px 15px;font-weight:800;color:var(--navy);line-height:1.55;margin:12px 0}
+.strength-block{background:#fff7f0;border:1.5px solid #ffd2b8;border-radius:18px;padding:14px 16px;margin:12px 0}
+.strength-block h4{margin:0 0 6px;color:var(--navy);font-size:17px}
+.strength-block ul{margin:8px 0;padding-inline-start:20px;line-height:1.65;font-weight:700}
+.strength-block .why{color:var(--muted);font-weight:700;line-height:1.55}
+.month-chart{display:flex;align-items:flex-end;gap:10px;height:130px;margin:14px 0 4px}
+.month-chart .mc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.month-chart .mc i{display:block;width:100%;max-width:52px;background:var(--orange);border-radius:10px 10px 4px 4px;min-height:4px}
+.month-chart .mc:last-child i{background:var(--navy)}
+.month-chart .mc b{color:var(--navy)}
+.month-chart .mc span{color:var(--muted);font-weight:800;font-size:13px}
+.month-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.month-row:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -2123,6 +2138,9 @@ function ensureStoreShape(s){
   if(!s.reminder||typeof s.reminder!=="object") s.reminder={enabled:false,time:"17:00",last:""};
   if(!/^\d{2}:\d{2}$/.test(s.reminder.time||"")) s.reminder.time="17:00";
   if(!Array.isArray(s.shotChecks)) s.shotChecks=[];
+  if(!Array.isArray(s.monthlyTests)) s.monthlyTests=[];
+  if(!s.strengthDone||typeof s.strengthDone!=="object") s.strengthDone={};
+  if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
      stay signed in. A free user with no account yet gets the signup
@@ -2406,7 +2424,7 @@ function viewLockedTab(t){
     '<li><span class="yes">✓</span> בחינם: 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע, 2 אתגרי קליעה בשבוע</li>'+
     '<li><span class="no">✕</span> בחינם אין מעקב משחקים ואין מאמן AI</li>'+
     '<li><span class="yes">✓</span> במנוי: כל 60 התרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים ומאמן AI</li>'+
-    '<li><span class="yes">✓</span> במנוי בלבד: כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון</li>'+
+    '<li><span class="yes">✓</span> במנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת, חיזוקים למניעת פציעות ומבחן התקדמות חודשי</li>'+
     '</ul></div></div>';
 }
 /* 5-day trial: not one click. Email + password + a pledge to subscribe
@@ -2527,7 +2545,7 @@ function openPaywall(feature){
       '<li><span class="no">✕</span> חינם: בלי מעקב משחקים ובלי המאמן AI</li>'+
       '<li><span class="yes">✓</span> מנוי: כל 60 התרגילים, קליעה עם אחוזים בלי הגבלה, תוכנית אישית ושבועית ואתגר יומי</li>'+
       '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI</li>'+
-      '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף התקדמות לאינסטגרם, תזכורת אימון בימי האימון שלך וניתוח זריקה מסרטון</li>'+
+      '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת קליעות, חיזוקים למניעת פציעות בתוכנית ומבחן התקדמות חודשי</li>'+
     '</ul></div>'+
     '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
       '<a class="ig-pay" href="https://ig.me/m/top_player267?text=%D7%94%D7%99%D7%99%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%9C%D7%9D" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
@@ -2913,6 +2931,7 @@ function weeklyDayHtml(e){
       (e.tag?" · "+esc(e.tag):"")+'</span><h3>'+esc(e.title)+'</h3></span>'+
     (e.type==="train"?'<span class="tag" style="margin-inline-start:auto">'+e.minutes+' דק׳</span>':"")+
     '</div><p>'+esc(e.desc)+'</p>'+
+    (e.type==="train"?strengthBlockHtml(e):"")+
     (drills.length?'<details><summary>התרגילים ('+drills.length+')</summary><div>'+
       drills.map(function(d,i){
         return '<button class="plan-row" onclick="openDrill(\''+d.id+'\')"><span class="n">'+(i+1)+'</span>'+
@@ -3858,6 +3877,7 @@ function viewWorkouts(){
     var mins=plan.reduce(function(a,d){return a+d.minutes;},0);
     html+='<div class="big-card" style="margin-bottom:14px"><h3>התוכנית האישית שלי</h3>'+
       '<p>'+plan.length+' תרגילים · כ-'+mins+' דקות · '+esc(store.answers.position)+' · יד חלשה: '+esc(store.answers.weakHand)+(store.answers.age?' · גיל '+esc(store.answers.age):'')+(hardestText(store.answers)?' · קשה לך: '+esc(hardestText(store.answers)):'')+'</p>'+
+      strengthTodayHtml()+
       '<button class="btn" onclick="startPlan()">התחל</button> '+
       '<button class="btn ghost" onclick="openQuiz()">שנה תשובות</button></div>';
   }
@@ -5295,6 +5315,7 @@ function playUploaded(input){
   var m=$("camMsg"); if(m) m.innerHTML='<div class="callout blue">הסרטון רץ. ספור קליעות עם הכפתורים תוך כדי צפייה.</div>';
 }
 function stopCam(){
+  stopHoopDetect();
   if(camStream){ camStream.getTracks().forEach(function(t){t.stop();}); camStream=null; }
 }
 
@@ -6317,7 +6338,7 @@ function viewProgress(){
 function exportData(){
   var data={};
   ["answers","sessions","games","missionXp","dailyXp","weeklyDone","gameGoal",
-   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail","reminder","shotChecks"].forEach(function(k){
+   "freeDraft","access","codeLocks","shootingUses","trialRequest","accounts","currentEmail","reminder","shotChecks","monthlyTests","strengthDone","hoopBox"].forEach(function(k){
     if(store[k]!==undefined) data[k]=JSON.parse(JSON.stringify(store[k]));
   });
   var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -6352,13 +6373,16 @@ function resetAll(btn){
 function premiumToolsHtml(){
   if(!isPro()){
     return '<h2 class="sec">כלים למנוי בלבד</h2><div class="card premium-tool">'+
-      '<h3>כרטיס שיתוף, תזכורת אימון וניתוח זריקה</h3>'+
-      '<p>שלושת הכלים האלה נעולים בחשבון החינמי ובניסיון שפג. הם נפתחים במנוי ובניסיון פעיל של 5 ימים.</p>'+
+      '<h3>הכלים החזקים של המנוי</h3>'+
+      '<p>הכלים האלה נעולים בחשבון החינמי ובניסיון שפג. הם נפתחים במנוי ובניסיון פעיל של 5 ימים.</p>'+
       '<ul class="feature-list locked-tools">'+
       '<li><span class="no">✕</span> כרטיס שיתוף התקדמות לאינסטגרם</li>'+
       '<li><span class="no">✕</span> תזכורת אימון בימי האימון לבד שבחרת, עם מעקב רצף</li>'+
-      '<li><span class="no">✕</span> ניתוח זריקה מסרטון, פריים־פריים עם רשימת בדיקה</li></ul>'+
-      '<div class="tool-actions"><button class="btn" onclick="openPaywall(\'כרטיס שיתוף, תזכורת אימון וניתוח זריקה\')">פתח במנוי</button></div></div>';
+      '<li><span class="no">✕</span> ניתוח זריקה מסרטון, פריים־פריים עם רשימת בדיקה</li>'+
+      '<li><span class="no">✕</span> מצלמה מול הסל שמנסה לספור קליעות והחטאות לבד, עם תיקון ידני</li>'+
+      '<li><span class="no">✕</span> חיזוקים למניעת פציעות כחלק מהתוכנית האישית והשבועית</li>'+
+      '<li><span class="no">✕</span> מבחן התקדמות חודשי עם השוואה לחודש קודם</li></ul>'+
+      '<div class="tool-actions"><button class="btn" onclick="openPaywall(\'הכלים של המנוי\')">פתח במנוי</button></div></div>';
   }
   var m=metrics(), pct=m.totalShots?Math.round(m.totalMakes/m.totalShots*100):null;
   var next=nextTrainingReminder();
@@ -6402,7 +6426,25 @@ function premiumToolsHtml(){
   '<div id="shotChecklist">'+shotChecklistHtml()+'</div>'+
   '<div class="tool-actions" style="margin-top:14px"><button class="btn" onclick="finishShotCheck()">סיים וקבל תרגיל</button></div>'+
   '<div class="shot-result" id="shotResult">'+(lastCheck?esc(lastCheck.summary):"")+'</div>'+
-  '</section></div>';
+  '</section>'+
+
+  '<section class="card premium-tool"><h3>מצלמה מול הסל — ספירה אוטומטית</h3>'+
+  '<p>כוון את הטלפון לסל, סמן את אזור הטבעת, והאפליקציה תנסה לזהות כדור שעובר דרך הסל מול החטאה ולספור אחוזים בזמן אמת. '+
+  'בכנות: הזיהוי האוטומטי עוד לא נבדק על סל אמיתי במכשיר שלך, והאיכות תלויה בזווית, בתאורה ובמרחק. לכן כפתורי קלעתי/החטאתי ותיקון הזריקה האחרונה תמיד שם כגיבוי.</p>'+
+  '<div class="tool-actions"><button class="btn" onclick="openHoopCam()">פתח מצלמת סל</button></div></section>'+
+
+  '<section class="card premium-tool"><h3>חיזוקים למניעת פציעות</h3>'+
+  '<p>חיזוק קצר לגוף, לרגליים, לקרסול ולכתפיים, מותאם לגיל ולמה שכתבת בשאלון, ומשולב בימי האימון לבד בתוכנית השבועית בלי להעמיס על ימי קבוצה. '+
+  'המטרה: גוף חזק ויציב יותר כדי להקטין סיכון לפציעות. זו לא הבטחה רפואית, ואם יש כאב עוצרים ומדברים עם מבוגר או רופא.</p>'+
+  strengthTodayHtml()+'</section>'+
+
+  '<section class="card premium-tool"><h3>מבחן התקדמות חודשי</h3>'+
+  '<p>אותם מבחנים קבועים פעם בחודש, באותה כמות זריקות, כדי לראות באמת אם השתפרת. התוצאות נשמרות לפי חודש ומושוות לחודש הקודם, רק מהנתונים שלך.</p>'+
+  monthlyTestHtml()+'</section>'+
+
+  '<section class="card premium-tool"><h3>הוסף למסך הבית</h3>'+
+  '<p>כדי לפתוח את Top Player כמו אפליקציה: באנדרואיד פתח את תפריט הדפדפן ובחר ״הוסף למסך הבית״. באייפון לחץ על כפתור השיתוף ובחר ״הוסף למסך הבית״. אז יופיע אייקון על המסך ואפשר להיכנס בלחיצה אחת.</p></section>'+
+  '</div>';
 }
 var SHOT_CHECKS=[
   {id:"elbow",q:"המרפק מתחת לכדור ולא בורח החוצה?",drill:"free-throws",tip:"עבוד על מרפק מתחת לכדור בעונשין, עם עצירה קצרה לפני השחרור."},
@@ -6618,6 +6660,411 @@ function initPremiumReminders(){
   setInterval(checkTrainingReminder,30000);
   setTimeout(checkTrainingReminder,1500);
 }
+
+/* ---------- premium: strength for injury prevention ---------- */
+function strengthProfile(){
+  var a=store.answers||{};
+  var age=(typeof ageNumber==="function")?ageNumber(a):null;
+  var pain=Array.isArray(a.pain)?a.pain.slice():(a.pain?[a.pain]:[]);
+  var note=String(a.note||"");
+  if(/קרסול/.test(note)&&pain.indexOf("קרסול")<0) pain.push("קרסול");
+  if(/ברך/.test(note)&&pain.indexOf("ברך")<0) pain.push("ברך");
+  if(/גב/.test(note)&&pain.indexOf("גב")<0) pain.push("גב");
+  if(/כתף/.test(note)&&pain.indexOf("כתף")<0) pain.push("כתף");
+  var dose=age!==null&&age<=12?{sets:2,reps:"8–10",hold:"20 שניות",label:"עומס קל לגיל שלך"}
+    :age!==null&&age>=16?{sets:3,reps:"12–15",hold:"40 שניות",label:"עומס מלא, טכניקה נקייה"}
+    :{sets:3,reps:"10–12",hold:"30 שניות",label:"עומס בינוני ומדויק"};
+  return {age:age,pain:pain,dose:dose};
+}
+function strengthExercises(dayIdx){
+  var pr=strengthProfile(), d=pr.dose, pain=pr.pain;
+  var core={name:"ליבה: פלאנק צידי",sets:d.sets+" סטים × "+d.hold+" לכל צד",
+    why:"גוף יציב סופג מגע ונחיתות בלי להתפרק."};
+  var legs={name:"רגליים: סקוואט בולגרי",sets:d.sets+" סטים × "+d.reps+" לכל רגל",
+    why:"כוח רגל אחת הוא מה שמחזיק חדירה, עצירה ונחיתה על רגל אחת.",drill:"bulgarian-split"};
+  var ankle={name:"קרסול: עליות עקב על רגל אחת",sets:d.sets+" סטים × "+d.reps+" לכל רגל, ירידה אטית",
+    why:"קרסול חזק ויציב מקטין סיכון לנקעים חוזרים.",drill:"ankle-strength"};
+  var shoulders={name:"כתפיים: שכיבות סמיכה עם עצירה",sets:d.sets+" סטים × "+d.reps+", עצירה של שנייה למטה",
+    why:"כתפיים וגב עליון חזקים שומרים על שחרור יציב ועל הגוף במגע."};
+  var glute={name:"ישבן וירך: גשר רגל אחת",sets:d.sets+" סטים × "+d.reps+" לכל רגל",
+    why:"ישבן חזק מוריד עומס מהברך ומהגב התחתון."};
+  var balance={name:"יציבות: עמידה על רגל אחת בעיניים עצומות",sets:"2 סטים × "+d.hold+" לכל רגל",
+    why:"שיווי משקל הוא הביטוח של הקרסול בנחיתה על רגל של מישהו אחר."};
+  var pool=[legs,core,ankle,shoulders,glute,balance];
+  if(pain.indexOf("קרסול")>=0) pool=[ankle,balance,core,glute,shoulders,legs];
+  else if(pain.indexOf("ברך")>=0) pool=[glute,ankle,core,shoulders,balance,legs];
+  else if(pain.indexOf("גב")>=0) pool=[core,glute,ankle,shoulders,legs,balance];
+  else if(pain.indexOf("כתף")>=0) pool=[legs,core,ankle,glute,balance,
+    {name:"כתפיים: החלקת ידיים על קיר",sets:d.sets+" סטים × "+d.reps+", בלי כאב",
+     why:"תנועתיות וחיזוק עדין של הכתף בלי עומס חד."}];
+  var start=Math.abs(dayIdx||0)%pool.length;
+  var rotated=pool.slice(start).concat(pool.slice(0,start));
+  return rotated.slice(0,3);
+}
+function strengthBlockHtml(entry){
+  if(!isPro()) return "";
+  var key=entry&&entry.key?entry.key:todayKey();
+  var dayIdx=entry&&typeof entry.dayIdx==="number"?entry.dayIdx:new Date().getDay();
+  var ex=strengthExercises(dayIdx);
+  var done=!!(store.strengthDone&&store.strengthDone[key]);
+  return '<div class="strength-block"><h4>חיזוקים למניעת פציעות · כ־8 דקות בסוף האימון</h4>'+
+    '<p class="why">חלק מהתוכנית שלך, בימי האימון לבד בלבד, כדי לא להעמיס על ימי קבוצה. '+
+    esc(strengthProfile().dose.label)+'. המטרה היא גוף חזק ויציב יותר ולהקטין סיכון לפציעות, בלי הבטחות רפואיות. אם משהו כואב, עוצרים ומדברים עם מבוגר או רופא.</p>'+
+    '<ul>'+ex.map(function(e){
+      return '<li><b>'+esc(e.name)+'</b> — '+esc(e.sets)+'<br><span class="why">'+esc(e.why)+'</span>'+
+        (e.drill?' <button class="chip" onclick="openDrill(\''+e.drill+'\')">הסבר מלא</button>':"")+'</li>';
+    }).join("")+'</ul>'+
+    '<button class="btn '+(done?"ghost":"")+'" onclick="toggleStrengthDone(\''+key+'\')">'+
+    (done?"החיזוקים של היום הושלמו ✓ · בטל סימון":"סמן חיזוקים כהושלמו")+'</button></div>';
+}
+function strengthTodayHtml(){
+  var today=weeklyPlan(0).filter(function(e){return e.isToday;})[0];
+  if(today&&today.type!=="train")
+    return '<p class="why" style="font-weight:700;color:var(--muted)">היום יום התאוששות בתוכנית, אז אין חיזוקים היום. הם מחכים ביום האימון לבד הבא, כדי לא להעמיס על ימי קבוצה ומנוחה.</p>';
+  return strengthBlockHtml(today||{key:todayKey(),dayIdx:new Date().getDay()});
+}
+function toggleStrengthDone(key){
+  if(!isPro()){ openPaywall("חיזוקים למניעת פציעות"); return; }
+  store.strengthDone=store.strengthDone||{};
+  if(store.strengthDone[key]){ delete store.strengthDone[key]; toast("סימון החיזוקים בוטל"); }
+  else { store.strengthDone[key]=1; toast("חיזוקים הושלמו. ככה מונעים פציעות"); }
+  save(); render();
+}
+
+/* ---------- premium: monthly progress test ---------- */
+var MONTHLY_TESTS=[
+  {id:"ft30",name:"30 עונשין",total:30,desc:"30 זריקות מהקו, אותו קצב כל חודש."},
+  {id:"mid30",name:"30 חצי מרחק",total:30,desc:"15 מכל צד, מאותם מקומות כל חודש."},
+  {id:"three30",name:"30 שלשות",total:30,desc:"30 שלשות מהקשת, סבב קבוע כל חודש."}
+];
+function monthKey(d){ d=d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+function monthLabel(key){
+  var p=String(key).split("-");
+  return ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"][(+p[1]||1)-1]+" "+p[0];
+}
+function monthlyLatestPerMonth(id){
+  var by={};
+  (store.monthlyTests||[]).filter(function(t){return t.id===id;})
+    .sort(function(x,y){return x.date<y.date?-1:1;})
+    .forEach(function(t){ by[t.month]=t; });
+  return Object.keys(by).sort().map(function(k){return by[k];});
+}
+function monthlyTestHtml(){
+  var now=monthKey();
+  return MONTHLY_TESTS.map(function(def){
+    var hist=monthlyLatestPerMonth(def.id);
+    var cur=hist.filter(function(t){return t.month===now;})[0];
+    var prev=hist.filter(function(t){return t.month<now;}).slice(-1)[0];
+    var compare="";
+    if(cur&&prev){
+      var diff=cur.makes-prev.makes;
+      compare='<p style="margin:8px 0;font-weight:800;color:var(--navy)">ב'+esc(monthLabel(prev.month))+
+        ' קלעת '+prev.makes+' מ־'+prev.attempts+', החודש '+cur.makes+' מ־'+cur.attempts+
+        (diff>0?' — שיפור של '+diff+' קליעות.':diff<0?' — ירידה של '+Math.abs(diff)+' קליעות, החודש הבא מחזירים.':' — בדיוק אותו דבר, יציבות.')+'</p>';
+    } else if(cur){
+      compare='<p style="margin:8px 0;font-weight:800;color:var(--navy)">החודש: '+cur.makes+' מ־'+cur.attempts+
+        '. בחודש הבא תראה כאן השוואה אמיתית לחודש הזה.</p>';
+    } else if(prev){
+      compare='<p style="margin:8px 0;font-weight:800;color:var(--navy)">ב'+esc(monthLabel(prev.month))+
+        ' קלעת '+prev.makes+' מ־'+prev.attempts+'. המבחן של החודש עוד מחכה לך.</p>';
+    }
+    var chart="";
+    if(hist.length){
+      var last=hist.slice(-6);
+      chart='<div class="month-chart">'+last.map(function(t){
+        var pct=t.attempts?Math.round(t.makes/t.attempts*100):0;
+        return '<div class="mc"><b>'+t.makes+'/'+t.attempts+'</b><i style="height:'+Math.max(4,pct)+'%"></i><span>'+esc(monthLabel(t.month).split(" ")[0])+'</span></div>';
+      }).join("")+'</div>';
+    }
+    return '<div class="month-row"><div style="flex:1;min-width:200px"><b style="color:var(--ink);font-size:18px">'+esc(def.name)+'</b>'+
+      '<div style="color:var(--muted);font-weight:600">'+esc(def.desc)+'</div>'+compare+chart+'</div>'+
+      '<button class="btn '+(cur?"ghost":"")+'" onclick="startMonthlyTest(\''+def.id+'\')">'+
+      (cur?"עשה שוב החודש":"התחל מבחן")+'</button></div>';
+  }).join("");
+}
+var monthlyRun=null;
+function startMonthlyTest(id){
+  if(!isPro()){ openPaywall("מבחן התקדמות חודשי"); return; }
+  var def=MONTHLY_TESTS.filter(function(t){return t.id===id;})[0]; if(!def) return;
+  monthlyRun={def:def,makes:0,attempts:0,history:[]};
+  renderMonthlyRun();
+}
+function renderMonthlyRun(){
+  var r=monthlyRun; if(!r) return;
+  var pct=r.attempts?Math.round(r.makes/r.attempts*100):0;
+  openScreen('<div class="topbar"><button class="back" onclick="monthlyRun=null;closeScreen();render()" aria-label="חזרה">›</button>'+
+    '<h2>מבחן חודשי · '+esc(r.def.name)+'</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:14px">'+esc(r.def.desc)+
+    ' זרוק ולחץ אחרי כל זריקה. בסוף '+r.def.total+' הזריקות התוצאה נשמרת לחודש '+esc(monthLabel(monthKey()))+'.</p>'+
+    '<div class="big-num">'+r.makes+'<small>/'+r.attempts+'</small></div>'+
+    '<div class="pct">'+pct+'%</div>'+
+    '<div class="bar" style="margin:14px 0"><i style="width:'+Math.round(r.attempts/r.def.total*100)+'%"></i></div>'+
+    '<p style="text-align:center;font-weight:900;color:var(--navy)">זריקה '+(Math.min(r.attempts+1,r.def.total))+' מתוך '+r.def.total+'</p>'+
+    '<div class="shot-btns"><button class="made" onclick="monthlyShot(true)">קלעתי</button>'+
+    '<button class="missed" onclick="monthlyShot(false)">החטאתי</button></div>'+
+    '<button class="undo" onclick="undoMonthlyShot()">בטל זריקה אחרונה</button></div>');
+}
+function monthlyShot(made){
+  if(!isPro()){ openPaywall("מבחן התקדמות חודשי"); return; }
+  var r=monthlyRun; if(!r) return;
+  r.attempts++; if(made) r.makes++; r.history.push(made);
+  if(navigator.vibrate) navigator.vibrate(made?30:10);
+  if(r.attempts>=r.def.total){ finishMonthlyTest(); return; }
+  renderMonthlyRun();
+}
+function undoMonthlyShot(){
+  var r=monthlyRun; if(!r||!r.history.length) return;
+  var last=r.history.pop(); r.attempts--; if(last) r.makes--;
+  renderMonthlyRun();
+}
+function finishMonthlyTest(){
+  var r=monthlyRun; if(!r) return;
+  var prev=monthlyLatestPerMonth(r.def.id).filter(function(t){return t.month<monthKey();}).slice(-1)[0];
+  store.monthlyTests=store.monthlyTests||[];
+  store.monthlyTests.push({id:r.def.id,month:monthKey(),date:new Date().toISOString(),
+    makes:r.makes,attempts:r.attempts});
+  store.sessions.push({id:Date.now()+"-monthly",date:new Date().toISOString(),drillId:"monthly-"+r.def.id,
+    name:"מבחן חודשי · "+r.def.name,cat:"shooting",kind:"shots",makes:r.makes,attempts:r.attempts,
+    reps:0,bestStreak:0,seconds:0,zones:{},workoutId:null});
+  save();
+  var msg=prev
+    ? "ב"+monthLabel(prev.month)+" קלעת "+prev.makes+" מ־"+prev.attempts+", היום "+r.makes+" מ־"+r.attempts+"."
+    : "זו התוצאה הראשונה שלך במבחן הזה. בחודש הבא תראה השוואה אמיתית.";
+  monthlyRun=null;
+  openScreen('<div class="wrap" style="padding-top:40px"><div style="font-size:56px;text-align:center">📈</div>'+
+    '<h2 class="sec" style="text-align:center">'+esc(r.def.name)+': '+r.makes+' מ־'+r.attempts+'</h2>'+
+    '<p class="sec-sub" style="text-align:center">'+esc(msg)+'</p>'+
+    '<button class="btn orange block" onclick="closeScreen();go(\'progress\')">ראה את הגרף בהתקדמות</button></div>');
+  toast("המבחן החודשי נשמר");
+}
+
+/* ---------- premium: hoop camera auto counting ---------- */
+/* Pure state machine, unit-tested on simulated ball paths.
+   pt/box are normalized 0..1 in the displayed frame. */
+function hoopNewState(){ return {phase:"idle",lastSeen:0,armedAt:0,cooldownUntil:0}; }
+function hoopStep(st,pt,box,t){
+  if(t<st.cooldownUntil) return null;
+  if(!pt){
+    if(st.phase==="armed"&&t-st.lastSeen>900){
+      st.phase="idle"; st.cooldownUntil=t+1200; return "miss";
+    }
+    return null;
+  }
+  st.lastSeen=t;
+  var inX=pt.x>box.x-box.w*0.4&&pt.x<box.x+box.w*1.4;
+  if(st.phase==="idle"){
+    if(inX&&pt.y<box.y+box.h*0.3&&pt.y>box.y-box.h*2.4){
+      st.phase="armed"; st.armedAt=t;
+    }
+    return null;
+  }
+  var inside=pt.x>=box.x&&pt.x<=box.x+box.w&&pt.y>=box.y+box.h*0.35&&pt.y<=box.y+box.h*1.6;
+  if(inside){ st.phase="idle"; st.cooldownUntil=t+1600; return "make"; }
+  if(pt.y>box.y+box.h*1.7){ st.phase="idle"; st.cooldownUntil=t+1200; return "miss"; }
+  if(t-st.armedAt>4000) st.phase="idle";
+  return null;
+}
+var hoop=null, hoopTimer=null, hoopFacing="environment", hoopRetried=false;
+function openHoopCam(){
+  if(!isPro()){ openPaywall("מצלמה מול הסל"); return; }
+  hoop={makes:0,attempts:0,history:[],state:hoopNewState(),running:false,lastEvent:""};
+  var b=store.hoopBox||{x:0.36,y:0.16,w:0.28,h:0.16};
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button>'+
+    '<h2>מצלמה מול הסל</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:14px">הנח את הטלפון מול הסל כך שהטבעת והרשת נראות. '+
+    'לחץ על המסך בדיוק על הטבעת כדי למקם את המסגרת הכתומה, כוון את הגודל, ואז לחץ ״התחל ספירה אוטומטית״.</p>'+
+    '<div class="callout">בכנות: הזיהוי האוטומטי עוד לא נבדק על סל אמיתי במכשיר שלך. הוא תלוי בזווית, בתאורה ובמרחק, ועלול לטעות. '+
+    'אם הוא טועה, לחיצה אחת על ״תקן זריקה אחרונה״ הופכת קליעה להחטאה ולהפך, וכפתורי קלעתי/החטאתי תמיד עובדים.</div>'+
+    '<div class="cam-wrap" id="hoopWrap"><video class="cam" id="camVideo" autoplay playsinline muted></video>'+
+    '<div class="hoop-box" id="hoopBox"></div>'+
+    '<div class="cam-count" id="hoopCount">0/0 · 0%</div></div>'+
+    '<div class="hoop-status" id="hoopStatus">ממקמים את המסגרת על הטבעת, ואז מתחילים.</div>'+
+    '<div id="camMsg" style="margin-top:12px"></div>'+
+    '<div class="tool-actions"><button class="btn ghost" onclick="hoopBoxSize(-1)">מסגרת קטנה יותר</button>'+
+    '<button class="btn ghost" onclick="hoopBoxSize(1)">מסגרת גדולה יותר</button>'+
+    '<button class="btn ghost" onclick="flipHoopCam()">הפוך מצלמה</button></div>'+
+    '<button class="btn orange block" style="margin-top:12px" id="hoopStartBtn" onclick="toggleHoopDetect()">התחל ספירה אוטומטית</button>'+
+    '<div class="shot-btns"><button class="made" onclick="hoopManual(true)">קלעתי</button>'+
+    '<button class="missed" onclick="hoopManual(false)">החטאתי</button></div>'+
+    '<button class="undo" onclick="hoopFixLast()">תקן זריקה אחרונה</button>'+
+    '<button class="undo" onclick="hoopUndo()">בטל זריקה אחרונה</button>'+
+    '<details style="margin-top:14px"><summary style="font-weight:900;color:var(--navy);cursor:pointer">ניתוח זריקה מהצילום</summary>'+
+    '<p class="sec-sub">צלם או העלה סרטון קצר מהצד, ואז סמן מרפק, שחרור ונחיתה בכלי ניתוח הזריקה. הסרטון נשאר במכשיר.</p>'+
+    '<label class="btn ghost block" style="display:block;text-align:center;cursor:pointer">צלם סרטון לניתוח'+
+    '<input type="file" accept="video/*" capture="environment" class="hidden" onchange="hoopToShotAnalysis(this)"></label></details>'+
+    '<button class="btn block" style="margin-top:14px" onclick="finishHoopCam()">סיים ושמור אימון</button></div>');
+  positionHoopBox();
+  var wrap=$("hoopWrap");
+  if(wrap) wrap.addEventListener("click",function(ev){
+    var r=wrap.getBoundingClientRect();
+    var cx=(ev.clientX-r.left)/r.width, cy=(ev.clientY-r.top)/r.height;
+    var box=store.hoopBox;
+    box.x=Math.max(0,Math.min(1-box.w,cx-box.w/2));
+    box.y=Math.max(0,Math.min(1-box.h,cy-box.h/2));
+    save(); positionHoopBox();
+    hoopStatus("המסגרת מוקמה על הטבעת. אפשר להתחיל ספירה אוטומטית.");
+  });
+  hoopRetried=false;
+  startHoopCam();
+}
+function hoopStatus(msg){ var el=$("hoopStatus"); if(el) el.textContent=msg; }
+function positionHoopBox(){
+  var el=$("hoopBox"), b=store.hoopBox; if(!el||!b) return;
+  el.style.left=(b.x*100)+"%"; el.style.top=(b.y*100)+"%";
+  el.style.width=(b.w*100)+"%"; el.style.height=(b.h*100)+"%";
+}
+function hoopBoxSize(dir){
+  var b=store.hoopBox;
+  b.w=Math.max(0.12,Math.min(0.6,b.w+dir*0.04));
+  b.h=Math.max(0.07,Math.min(0.35,b.h+dir*0.025));
+  b.x=Math.max(0,Math.min(1-b.w,b.x)); b.y=Math.max(0,Math.min(1-b.h,b.y));
+  save(); positionHoopBox();
+}
+function startHoopCam(){
+  var v=$("camVideo"); if(!v) return;
+  stopCam();
+  v.muted=true; v.playsInline=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camError("הדפדפן הזה לא נותן לפתוח מצלמה כאן. אפשר לספור עם הכפתורים, או לצלם סרטון לניתוח למטה.");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:hoopFacing}},audio:false})
+    .then(function(stream){
+      camStream=stream; v.srcObject=stream;
+      var p=v.play(); if(p&&p.catch) p.catch(function(){});
+      var m=$("camMsg"); if(m) m.innerHTML="";
+      setTimeout(function(){
+        if($("camVideo")&&!$("camVideo").videoWidth&&!hoopRetried){
+          hoopRetried=true; hoopStatus("המצלמה מתעכבת, מנסים שוב…"); startHoopCam();
+        } else if($("camVideo")&&!$("camVideo").videoWidth){
+          camError("המצלמה נפתחה אבל לא מראה תמונה. נסה להפוך מצלמה, או ספור עם הכפתורים.");
+        }
+      },4000);
+    })
+    .catch(function(err){
+      var msg="לא הצלחנו לפתוח את המצלמה.";
+      if(err&&err.name==="NotAllowedError") msg="המצלמה חסומה. אשר גישה למצלמה בהגדרות הדפדפן, או ספור עם הכפתורים.";
+      else if(err&&err.name==="NotFoundError") msg="לא נמצאה מצלמה במכשיר הזה. אפשר לספור עם הכפתורים בלי מצלמה.";
+      camError(msg);
+    });
+}
+function flipHoopCam(){
+  hoopFacing=hoopFacing==="environment"?"user":"environment";
+  hoopRetried=false; startHoopCam();
+}
+function toggleHoopDetect(){
+  if(!isPro()){ openPaywall("מצלמה מול הסל"); return; }
+  if(!hoop) return;
+  hoop.running=!hoop.running;
+  var btn=$("hoopStartBtn");
+  if(btn) btn.textContent=hoop.running?"עצור ספירה אוטומטית":"התחל ספירה אוטומטית";
+  if(hoop.running){
+    hoop.state=hoopNewState();
+    hoopStatus("הספירה האוטומטית פועלת. זרוק כרגיל, ואם הזיהוי טועה תקן בלחיצה אחת.");
+    hoopTimer=setInterval(hoopSample,70);
+  } else {
+    stopHoopDetect();
+    hoopStatus("הספירה האוטומטית עצרה. הכפתורים עדיין עובדים.");
+  }
+}
+function stopHoopDetect(){
+  if(hoopTimer){ clearInterval(hoopTimer); hoopTimer=null; }
+  if(hoop) hoop.running=false;
+}
+function hoopBallPoint(){
+  var v=$("camVideo");
+  if(!v||!v.videoWidth) return null;
+  var W=192,H=256;
+  if(!hoop.canvas){ hoop.canvas=document.createElement("canvas"); hoop.canvas.width=W; hoop.canvas.height=H; }
+  var ctx=hoop.canvas.getContext("2d",{willReadFrequently:true});
+  /* map the 3:4 object-fit:cover display back to source pixels */
+  var va=v.videoWidth/v.videoHeight, da=0.75, sw,sh,sx,sy;
+  if(va>da){ sh=v.videoHeight; sw=sh*da; sx=(v.videoWidth-sw)/2; sy=0; }
+  else { sw=v.videoWidth; sh=sw/da; sx=0; sy=(v.videoHeight-sh)/2; }
+  ctx.drawImage(v,sx,sy,sw,sh,0,0,W,H);
+  var b=store.hoopBox;
+  var x0=Math.max(0,Math.floor((b.x-b.w*0.9)*W)), x1=Math.min(W,Math.ceil((b.x+b.w*1.9)*W));
+  var y0=Math.max(0,Math.floor((b.y-b.h*2.6)*H)), y1=Math.min(H,Math.ceil((b.y+b.h*2.2)*H));
+  if(x1<=x0||y1<=y0) return null;
+  var img;
+  try{ img=ctx.getImageData(x0,y0,x1-x0,y1-y0).data; }catch(e){ return null; }
+  var n=0,sumX=0,sumY=0,w=x1-x0;
+  for(var i=0;i<img.length;i+=16){
+    var r=img[i],g=img[i+1],bl=img[i+2];
+    if(r>140&&g>45&&g<180&&bl<120&&r>bl+65&&r>=g+15){
+      var px=(i/4)%w, py=Math.floor((i/4)/w);
+      n++; sumX+=px; sumY+=py;
+    }
+  }
+  if(n<5) return null;
+  return {x:(x0+sumX/n)/W,y:(y0+sumY/n)/H};
+}
+function hoopSample(){
+  if(!hoop||!hoop.running) return;
+  var pt=hoopBallPoint();
+  var ev=hoopStep(hoop.state,pt,store.hoopBox,Date.now());
+  if(ev==="make") hoopRecord(true,true);
+  else if(ev==="miss") hoopRecord(false,true);
+}
+function hoopRecord(made,auto){
+  if(!hoop) return;
+  hoop.attempts++; if(made) hoop.makes++;
+  hoop.history.push({made:made,auto:!!auto});
+  if(navigator.vibrate) navigator.vibrate(made?60:20);
+  renderHoopCount();
+  hoopStatus((auto?"המצלמה זיהתה: ":"נרשם ידנית: ")+(made?"קליעה ✓":"החטאה")+
+    ". טעות? לחץ ״תקן זריקה אחרונה״.");
+}
+function hoopManual(made){
+  if(!isPro()){ openPaywall("מצלמה מול הסל"); return; }
+  hoopRecord(made,false);
+}
+function hoopFixLast(){
+  if(!hoop||!hoop.history.length){ toast("אין זריקה לתקן"); return; }
+  var last=hoop.history[hoop.history.length-1];
+  last.made=!last.made; last.auto=false;
+  hoop.makes+=last.made?1:-1;
+  renderHoopCount();
+  hoopStatus("תוקן: הזריקה האחרונה עכשיו "+(last.made?"קליעה ✓":"החטאה")+".");
+}
+function hoopUndo(){
+  if(!hoop||!hoop.history.length) return;
+  var last=hoop.history.pop();
+  hoop.attempts--; if(last.made) hoop.makes--;
+  renderHoopCount();
+}
+function renderHoopCount(){
+  var el=$("hoopCount"); if(!el||!hoop) return;
+  var pct=hoop.attempts?Math.round(hoop.makes/hoop.attempts*100):0;
+  el.textContent=hoop.makes+"/"+hoop.attempts+" · "+pct+"%";
+}
+function hoopToShotAnalysis(input){
+  if(!isPro()){ openPaywall("ניתוח זריקה מסרטון"); return; }
+  var f=input.files&&input.files[0]; if(!f) return;
+  closeScreen(); go("progress");
+  setTimeout(function(){
+    if(shotState.url) URL.revokeObjectURL(shotState.url);
+    shotState={url:URL.createObjectURL(f),marks:{},answers:shotState.answers,slow:false};
+    var v=$("shotVideo");
+    if(v){ v.src=shotState.url; v.classList.add("on"); v.playbackRate=1;
+      var c=$("shotControls"); if(c) c.style.display="flex";
+      v.scrollIntoView({behavior:"smooth",block:"center"});
+      toast("הסרטון נטען. עצור במרפק, בשחרור ובנחיתה וסמן כל אחד");
+    }
+  },60);
+}
+function finishHoopCam(){
+  if(!hoop||!hoop.attempts){ closeScreen(); render(); return; }
+  store.sessions.push({id:Date.now()+"-hoopcam",date:new Date().toISOString(),drillId:"free-shooting",
+    name:"קליעות במצלמת סל",cat:"shooting",kind:"shots",makes:hoop.makes,attempts:hoop.attempts,
+    reps:0,bestStreak:0,seconds:0,zones:{},workoutId:null});
+  save(); checkMission();
+  var makes=hoop.makes, attempts=hoop.attempts;
+  hoop=null;
+  closeScreen(); go("progress");
+  toast("אימון המצלמה נשמר: "+makes+"/"+attempts);
+}
+
 
 initPremiumReminders();
 initAuth();
