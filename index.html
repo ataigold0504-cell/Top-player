@@ -2182,6 +2182,7 @@ function ensureStoreShape(s){
   if(!s.strengthDone||typeof s.strengthDone!=="object") s.strengthDone={};
   if(!s.warmupDone||typeof s.warmupDone!=="object") s.warmupDone={};
   if(!s.oneOnOneDone||typeof s.oneOnOneDone!=="object") s.oneOnOneDone={};
+  if(!s.coachMemoryByUser||typeof s.coachMemoryByUser!=="object"||Array.isArray(s.coachMemoryByUser)) s.coachMemoryByUser={};
   if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
@@ -5630,7 +5631,144 @@ function coachGreeting(){
   return {from:"bot",text:lines.join("\n"),
     actions:coachQr(["אין לי ביטחון במשחק","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
 }
-function ensureCoach(){ if(!coachMsgs) coachMsgs=[coachGreeting()]; }
+var coachOwnerKey=null;
+function coachMemoryKey(){
+  return currentAccountEmail()||"guest";
+}
+function coachDayKey(ts){
+  var d=new Date(ts||Date.now());
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+}
+function coachWhenLabel(ts){
+  if(!ts) return "בפעם האחרונה";
+  var today=new Date(); today.setHours(0,0,0,0);
+  var then=new Date(ts); then.setHours(0,0,0,0);
+  var days=Math.round((today-then)/86400000);
+  if(days<=0) return "היום";
+  if(days===1) return "אתמול";
+  return "ב-"+fmtDateHe(ts);
+}
+function coachTopicLabel(){
+  var topic=coachCtx&&coachCtx.topic, detail=coachCtx&&coachCtx.detail;
+  if(topic==="threes") return detail==="threes-short"?"השלשות שלך קצרות"
+    :detail==="threes-side"?"השלשות פוגעות בצד של הטבעת"
+    :detail==="threes-fatigue"?"השלשות נופלות בעייפות"
+    :detail==="threes-defender"?"השלשות קשות מול שומר שסוגר"
+    :detail==="threes-confidence"?"אתה לא מעז לקחת שלשות"
+    :"השלשות לא נכנסות";
+  if(topic==="confidence") return detail==="confidence-coach"?"המאמן והחשש לטעות מורידים לך את הביטחון"
+    :detail==="confidence-shot"?"הביטחון נופל כשצריך לקחת זריקה"
+    :detail==="confidence-drive"?"הביטחון נופל כשצריך לחדור"
+    :detail==="confidence-decision"?"אתה מהסס בין זריקה, חדירה ומסירה"
+    :"אין לך ביטחון במשחק";
+  if(topic==="right") return "קשה לך ביד ימין";
+  if(topic==="handles") return detail==="eyes-down"?"אתה מסתכל על הכדור למטה"
+    :detail==="ball-escapes"?"הכדור בורח לך בכדרור"
+    :detail==="pressure"?"קשה לך מול שומר שלוחץ"
+    :"קשה לך בשליטה בכדור";
+  if(topic==="moves") return "אתה עובד על מהלכים לעבור שומר";
+  if(topic==="hesitation") return "אתה עובד על הטעיית היסוס והחלטה מיד אחריה";
+  if(topic==="shooting") return "הזריקות לא נכנסות";
+  if(topic==="finishing") return "אתה עובד על סיומים בצבע";
+  if(topic==="defense") return "אתה עובד על הגנה";
+  if(topic==="athletic") return "אתה עובד על כוח, מהירות וקפיצה";
+  if(topic==="pain") return "דיברנו על כאב או פציעה";
+  return "";
+}
+function coachRecentUserMsgs(){
+  return (coachMsgs||[]).filter(function(m){
+    return m&&m.from==="user"&&String(m.text||"").trim();
+  });
+}
+function coachMemorySummary(){
+  var users=coachRecentUserMsgs().filter(function(m){
+    var t=String(m.text||"").trim();
+    return !/^(אתה מבין|הבנת|אתה זוכר|זוכר|מה אמרתי|על מה דיברנו|תן לי עוד|עוד תרגיל|עוד אחד|כן|לא|בסדר|אוקיי|אוקי|תודה)[?.! ]*$/.test(t);
+  });
+  if(!users.length) return null;
+  var facts=[], seen={}, mainAt=null;
+  function addFact(text,at,group){
+    var topic=coachCtx&&coachCtx.topic;
+    if(topic&&group&&topic!==group&&!(topic==="confidence"&&group==="coach")&&
+       !(topic==="right"&&group==="handles")&&!(topic==="handles"&&group==="right")) return;
+    if(!seen[text]){ seen[text]=true; facts.push(text); }
+    if(at&&(!mainAt||at<mainAt)) mainAt=at;
+  }
+  /* Read newest first for the main issue, then present the facts in
+     the order the player actually built them up. */
+  var newestFirst=users.slice(-16).reverse();
+  newestFirst.forEach(function(m){
+    var t=String(m.text||"");
+    if(/שלשות.*לא נכנס|לא קולע שלשות|קשה לי בשלשות/.test(t)) addFact("השלשות לא נכנסות",m.at,"threes");
+    if(t==="קצרות"||/שלשות.*קצרות/.test(t)) addFact("הן קצרות",m.at,"threes");
+    if(/פוגעות בצד/.test(t)) addFact("הן פוגעות בצד של הטבעת",m.at,"threes");
+    if(/רק בעייפות|שלשות.*עייף/.test(t)) addFact("זה קורה בעייפות",m.at,"threes");
+    if(/מול שומר שסוגר/.test(t)) addFact("זה קורה מול שומר שסוגר",m.at,"threes");
+    if(/אין לי ביטחון|חסר לי ביטחון|מפחד לטעות/.test(t)) addFact("אין לך ביטחון במשחק",m.at,"confidence");
+    if(/מאמן צועק|צועק עליי|מוריד אותי לספסל/.test(t)) addFact("המאמן צועק עליך וזה יושב לך בראש",m.at,"coach");
+    if(/קשה לי ביד ימין|קשה לי בימין/.test(t)) addFact("קשה לך ביד ימין",m.at,"right");
+    if(/הכדור בורח/.test(t)) addFact("הכדור בורח לך בכדרור",m.at,"handles");
+    if(/מסתכל על הכדור|מבט למטה/.test(t)) addFact("אתה מסתכל על הכדור למטה",m.at,"handles");
+  });
+  facts.reverse();
+  var label=coachTopicLabel();
+  if(label&&facts.length<2&&!facts.some(function(f){
+    return label.indexOf(f)>=0||f.indexOf(label)>=0||
+      ["קצרות","בצד","בעייפות","שומר שסוגר","ביטחון","יד ימין"].some(function(w){
+        return label.indexOf(w)>=0&&f.indexOf(w)>=0;
+      });
+  }))
+    facts.push(label);
+  if(!facts.length){
+    var last=users[users.length-1];
+    return {text:"אמרת: ״"+coachEcho(last.text)+"״",at:last.at};
+  }
+  return {text:facts.join(", וגם "),at:mainAt||users[users.length-1].at};
+}
+function coachPersist(){
+  if(!coachMsgs) return;
+  var key=coachOwnerKey||coachMemoryKey();
+  var previous=(store.coachMemoryByUser&&store.coachMemoryByUser[key])||{};
+  store.coachMemoryByUser=store.coachMemoryByUser||{};
+  store.coachMemoryByUser[key]={
+    msgs:coachMsgs.filter(function(m){ return m&&!m.typing; }).slice(-80).map(function(m){
+      return {from:m.from,text:m.text,at:m.at||Date.now(),
+        drills:Array.isArray(m.drills)?m.drills.slice(0,6):undefined,
+        actions:Array.isArray(m.actions)?m.actions.slice(0,6):undefined};
+    }),
+    ctx:{topic:coachCtx.topic||null,detail:coachCtx.detail||null,
+      pending:coachCtx.pending||null,lastUser:coachCtx.lastUser||""},
+    lastReturnDay:previous.lastReturnDay||"",
+    updatedAt:Date.now()
+  };
+  save();
+}
+function ensureCoach(){
+  var key=coachMemoryKey();
+  if(coachMsgs&&coachOwnerKey===key) return;
+  coachOwnerKey=key;
+  var saved=store.coachMemoryByUser&&store.coachMemoryByUser[key];
+  if(saved&&Array.isArray(saved.msgs)&&saved.msgs.length){
+    coachMsgs=saved.msgs.slice(-80);
+    if(saved.ctx&&typeof saved.ctx==="object"){
+      coachCtx={topic:saved.ctx.topic||null,detail:saved.ctx.detail||null,
+        pending:saved.ctx.pending||null,lastUser:saved.ctx.lastUser||"",seen:{}};
+    }
+    var summary=coachMemorySummary();
+    var today=coachDayKey(Date.now());
+    if(summary&&summary.at&&coachDayKey(summary.at)!==today&&saved.lastReturnDay!==today){
+      coachMsgs.push({from:"bot",at:Date.now(),
+        text:"היי, חזרנו. "+coachWhenLabel(summary.at)+" דיברנו על זה ש"+summary.text+".\nממשיכים משם, או שמשהו השתנה היום?",
+        actions:coachQr(["ממשיכים משם","משהו השתנה","מה להתאמן היום?"])});
+      saved.lastReturnDay=today;
+      coachPersist();
+    }
+    return;
+  }
+  coachCtx={topic:null,detail:null,pending:null,lastUser:"",seen:{}};
+  coachMsgs=[Object.assign({at:Date.now()},coachGreeting())];
+  coachPersist();
+}
 function viewCoach(){
   ensureCoach();
   return '<div class="wrap"><h2 class="sec" style="margin-top:22px">המאמן</h2>'+
@@ -5682,7 +5820,8 @@ function coachAsk(text){
   ensureCoach();
   if(coachBusy) return;
   coachBusy=true;
-  coachMsgs.push({from:"user",text:text});
+  coachMsgs.push({from:"user",text:text,at:Date.now()});
+  coachPersist();
   coachMsgs.push({from:"bot",text:"...",typing:true});
   renderChatLog();
   setTimeout(function(){
@@ -5691,7 +5830,9 @@ function coachAsk(text){
     try{ reply=coachReply(text); }
     catch(e){ reply={text:"רגע, נתקעתי. נסה לשאול אחרת, למשל: מה להתאמן היום?"}; }
     reply.from="bot";
+    reply.at=Date.now();
     coachMsgs.push(reply);
+    coachPersist();
     coachBusy=false;
     renderChatLog();
     var input=$("chatInput");
@@ -5856,19 +5997,19 @@ function coachPendingReply(t){
   if(p==="threes-detail"){
     var map=[
       [["קצרות","לא מגיעות","חסר כוח","נופלות לפני"],"אם השלשות קצרות, זה כוח מהרגליים ותזמון, לא ידיים: כיפוף ברכיים, עלייה עם הכדור ביחד, ושחרור בנקודה הגבוהה. אל תדחוף מהחזה כדי לפצות.",
-        ["catch-shoot","around-arc","corner-three"]],
+        ["catch-shoot","around-arc","corner-three"],"threes-short"],
       [["צד","ימינה","שמאלה","פוגעות בצד"],"זריקה שפוגעת בצד של הטבעת אומרת שהיד יוצאת הצידה. מרפק מתחת לכדור, שחרור ישר למעלה, והיד נשארת באוויר עד שהכדור מגיע לסל.",
-        ["catch-shoot","corner-three","around-arc"]],
+        ["catch-shoot","corner-three","around-arc"],"threes-side"],
       [["עייפות","עייף","סוף משחק","רבע אחרון"],"בעייפות הטכניקה נשברת ראשונה. לכן מתאמנים על שלשות דווקא כשמתנשפים, לא רק רעננים בתחילת אימון.",
-        ["around-arc","transition-three","corner-three"]],
+        ["around-arc","transition-three","corner-three"],"threes-fatigue"],
       [["שומר","סוגר","לחץ","מהר"],"מול שומר שסוגר, הבעיה היא זמן: רגליים מסודרות לפני התפיסה ושחרור בפחות משנייה. אם אתה מסדר רגליים אחרי התפיסה, כבר מאוחר.",
-        ["catch-shoot","screen-shot","step-back-shot"]],
+        ["catch-shoot","screen-shot","step-back-shot"],"threes-defender"],
       [["לא מעז","מפחד","מוותר","ביטחון"],"אז זו לא טכניקת שלשה, זה ביטחון לקחת אותה. מטרה למשחק הבא: השלשה הפתוחה הראשונה לוקחים, בלי לחשוב על התוצאה.",
-        ["catch-shoot","corner-three","transition-three"]]
+        ["catch-shoot","corner-three","transition-three"],"threes-confidence"]
     ];
     for(var i=0;i<map.length;i++){
       if(has(map[i][0])){
-        coachSet("threes","threes-detail",null);
+        coachSet("threes",map[i][3]||"threes-detail",null);
         return {text:map[i][1]+"\nאלה התרגילים בדיוק לזה:",
           drills:coachPick(DRILLS.filter(function(d){return map[i][2].indexOf(d.id)>=0;}),3),
           actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
@@ -6070,6 +6211,49 @@ function coachReply(raw){
     coachSet(coachCtx.topic,coachCtx.detail,null);
     return {text:"צודק, פספסתי אותך. לא רוצה לנחש שוב.\nתגיד לי במשפט אחד מה בדיוק מפריע לך, או בחר:",
       actions:coachQr(["אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
+  }
+
+  /* "אתה מבין?" is a memory check. Prove it by recapping what the
+     player actually said, including yesterday, instead of falling
+     through to the generic fallback. */
+  if(has(["אתה מבין","הבנת אותי","אתה זוכר","זוכר מה אמרתי","מה אמרתי לך","על מה דיברנו","אתה יודע על מה אני מדבר","מבין אותי"])){
+    var memory=coachMemorySummary();
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    if(memory){
+      return {text:"כן, אני מבין וזוכר.\n"+coachWhenLabel(memory.at)+" אמרת ש"+memory.text+". בגלל זה כיוונתי אותך לתרגילים של זה, לא סתם תרגילים אחרים.\nממשיכים משם, או שמשהו השתנה היום?",
+        actions:coachQr(["ממשיכים משם","משהו השתנה","תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    return {text:"עדיין אין לי שיחה קודמת שמורה איתך במכשיר הזה, אז אני לא אמציא שאני זוכר.\nתגיד לי פעם אחת מה מפריע לך, למשל ״השלשות לא נכנסות״, ומהיום אני שומר את זה וזוכר גם מחר.",
+      actions:coachQr(["השלשות לא נכנסות","אין לי ביטחון במשחק","קשה לי ביד ימין","מה להתאמן היום?"])};
+  }
+  if(has(["ממשיכים משם","תמשיך משם","כן ממשיכים"])){
+    var continueMemory=coachMemorySummary();
+    var continueDrills=coachTopicDrills();
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    if(continueDrills){
+      return {text:"ממשיכים בדיוק משם"+(continueMemory?": "+continueMemory.text:"")+".\nהנה התרגילים הבאים לזה:",
+        drills:continueDrills,
+        actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
+    }
+    return {text:"ממשיכים משם. תגיד לי מה השתנה מאז: נהיה יותר טוב, אותו דבר, או יותר גרוע?",
+      actions:coachQr(["נהיה יותר טוב","אותו דבר","נהיה יותר גרוע"])};
+  }
+  if(has(["משהו השתנה","השתנה משהו"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"אוקיי, אז לא ממשיכים על אוטומט. מה השתנה היום?",
+      actions:coachQr(["נהיה יותר טוב","נהיה יותר גרוע","יש בעיה אחרת"])};
+  }
+  if(has(["נהיה יותר טוב","השתפר","יותר טוב היום"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"יפה, זה אומר שהעבודה מתחילה לתפוס. לא עוצרים פה: עוד אימון אחד באותו נושא כדי שזה יישאר גם במשחק, לא רק ביום טוב.",
+      drills:coachTopicDrills()||coachByCat("shooting",3),
+      actions:coachQr(["מה להתאמן היום?"])};
+  }
+  if(has(["נהיה יותר גרוע","יותר גרוע היום","אותו דבר"])){
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"אז לא מוסיפים עוד עומס סתם. חוזרים לבסיס של אותו נושא, לאט ונקי, ורק אז מעלים קצב.",
+      drills:coachTopicDrills()||coachByCat("shooting",3),
+      actions:coachQr(["תן לי עוד תרגיל","מה להתאמן היום?"])};
   }
 
   /* An answer to the question we just asked wins over keyword matching,
@@ -6376,8 +6560,15 @@ function coachReply(raw){
       drills:coachPick(found,3)};
   }
 
-  /* Fallback: repeat their words back and ask, never guess a template. */
+  /* Fallback: repeat their words back and ask, never guess a template.
+     If we already have a subject, stay on it instead of resetting
+     the conversation to the generic menu. */
+  var fallbackMemory=coachMemorySummary();
   coachSet(coachCtx.topic,coachCtx.detail,null);
+  if(fallbackMemory&&coachCtx.topic){
+    return {text:"לא בטוח שהבנתי את ״"+coachEcho(t)+"״, אז לא אנחש.\nאנחנו עדיין על זה ש"+fallbackMemory.text+", או שזה משהו אחר?",
+      actions:coachQr(["ממשיכים משם","משהו השתנה","תן לי עוד תרגיל","מה להתאמן היום?"])};
+  }
   return {text:"כתבת: ״"+coachEcho(t)+"״.\nאני לא רוצה לענות לך תשובה מוכנה שלא קשורה לזה. תגיד לי למה זה הכי קרוב, או כתוב במשפט אחד מה מפריע לך במשחק:",
     actions:coachQr(["אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","השלשות לא נכנסות","מה להתאמן היום?"])};
 }
