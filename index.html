@@ -2183,6 +2183,10 @@ function ensureStoreShape(s){
   if(!s.warmupDone||typeof s.warmupDone!=="object") s.warmupDone={};
   if(!s.oneOnOneDone||typeof s.oneOnOneDone!=="object") s.oneOnOneDone={};
   if(!s.coachMemoryByUser||typeof s.coachMemoryByUser!=="object"||Array.isArray(s.coachMemoryByUser)) s.coachMemoryByUser={};
+  if(!s.gamePrep||typeof s.gamePrep!=="object"||Array.isArray(s.gamePrep)) s.gamePrep=null;
+  if(!Array.isArray(s.gameDebriefs)) s.gameDebriefs=[];
+  if(!Array.isArray(s.duels)) s.duels=[];
+  if(!s.pendingDuel||typeof s.pendingDuel!=="object"||Array.isArray(s.pendingDuel)) s.pendingDuel=null;
   if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
@@ -2466,7 +2470,7 @@ function accessBannerHtml(){
 function lockedHomeHtml(){
   var a=accessState();
   return '<section class="big-card" style="margin-top:14px"><h3>'+(a.expiredTrial?"מה שננעל כשהניסיון נגמר":"מה מחכה במנוי")+'</h3>'+
-    '<p>התוכנית האישית והשבועית, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה מסרטון וקליעה עם אחוזים בלי הגבלה — '+
+    '<p>התוכנית האישית והשבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI שזוכר שיחות, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה מסרטון וקליעה עם אחוזים בלי הגבלה — '+
     (a.expiredTrial
       ? 'כולם נעולים עכשיו. ההתקדמות שלך נשמרה במכשיר ותחזור מיד עם מנוי; בלי מנוי נשארים רק 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע ו־2 אתגרים בשבוע.'
       : 'הכול נפתח במנוי, או ב־5 ימי ניסיון חינם שמפעילים מהחשבון המחובר שלך ועם הבטחה לעשות מנוי אחר כך אם זה יעזור. בגרסה החינמית הם סגורים.')+'</p>'+
@@ -2486,7 +2490,7 @@ function viewLockedTab(t){
     '<li><span class="yes">✓</span> בחינם: 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע, 2 אתגרי קליעה בשבוע</li>'+
     '<li><span class="no">✕</span> בחינם אין מעקב משחקים ואין מאמן AI</li>'+
     '<li><span class="yes">✓</span> במנוי: כל 60 התרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים ומאמן AI</li>'+
-    '<li><span class="yes">✓</span> במנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת, חיזוקים למניעת פציעות ומבחן התקדמות חודשי</li>'+
+    '<li><span class="yes">✓</span> במנוי בלבד: האימון הבא שלי, לפני ואחרי משחק, יצירת אתגר מול חבר, כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת, חיזוקים למניעת פציעות ומבחן התקדמות חודשי</li>'+
     '</ul></div></div>';
 }
 /* 5-day trial: not one click. Email + password + a pledge to subscribe
@@ -2675,7 +2679,7 @@ function openPaywall(feature){
   openScreen('<div class="topbar"><button class="back" onclick="closeScreen()" aria-label="חזרה">›</button><h2>המנוי של Top Player</h2></div>'+
   '<div class="wrap">'+
     '<h2 class="sec" style="margin-top:18px">'+(feature?esc(feature)+" — במנוי":"כל הכלים. בלי הגבלות.")+'</h2>'+
-    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים, המאמן AI, כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון.</p>'+
+    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, אתגר יומי, מעקב משחקים, המאמן AI שזוכר, כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון.</p>'+
     status+
     '<div class="price-grid">'+
       '<div class="price-card"><h3>חודשי</h3><div class="price">30 ₪<small> / חודש</small></div>'+
@@ -2690,7 +2694,8 @@ function openPaywall(feature){
       '<li><span class="yes">✓</span> חינם: קליעה עם אחוזים 3 פעמים בשבוע ו־2 אתגרי קליעה בשבוע</li>'+
       '<li><span class="no">✕</span> חינם: בלי מעקב משחקים ובלי המאמן AI</li>'+
       '<li><span class="yes">✓</span> מנוי: כל 60 התרגילים, קליעה עם אחוזים בלי הגבלה, תוכנית אישית ושבועית ואתגר יומי</li>'+
-      '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI</li>'+
+      '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI שזוכר שיחות</li>'+
+      '<li><span class="yes">✓</span> מנוי: האימון הבא שלי, לפני ואחרי משחק ויצירת אתגר מול חבר</li>'+
       '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת קליעות, חיזוקים למניעת פציעות בתוכנית ומבחן התקדמות חודשי</li>'+
     '</ul></div>'+
     '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
@@ -3233,7 +3238,9 @@ function setGameGoal(n){
 function viewGames(){
   var st=gameStats();
   var head='<div class="wrap"><h2 class="sec" style="margin-top:22px">מעקב משחקים</h2>'+
-    '<p class="sec-sub">נקודות, דקות וממוצעים. ככה רואים אם אתה באמת משתפר, לא רק מרגיש.</p>';
+    '<p class="sec-sub">נקודות, דקות וממוצעים. ככה רואים אם אתה באמת משתפר, לא רק מרגיש.</p>'+
+    gamePrepCardHtml()+
+    '<div style="height:14px"></div>';
   if(!st.count){
     return head+
       '<div class="big-card"><h3>המשחק הבא שלך<br>נכנס ליומן.</h3>'+
@@ -3840,6 +3847,10 @@ function render(){
   var navEl2=document.querySelector("nav");
   if(navEl2) navEl2.style.display="";
   renderNav();
+  if(store.pendingDuel&&!duelInviteShown){
+    duelInviteShown=true;
+    setTimeout(openPendingDuel,350);
+  }
   if(tab==="home") $("app").innerHTML=viewHome();
   else if(tab==="drills") $("app").innerHTML=viewDrills();
   else if(tab==="workouts") $("app").innerHTML=isPro()?viewWorkouts():viewLockedTab("workouts");
@@ -3930,6 +3941,9 @@ function viewHome(){
     '</div>'+
     accessBannerHtml()+
     (isPro()?dailyCardHtml()+weeklyHomeHtml()+gamesHomeHtml():lockedHomeHtml())+
+    nextWorkoutCardHtml()+
+    (isPro()?gamePrepCardHtml():"")+
+    duelCardHtml()+
     '<div class="card mission" style="margin-top:14px"><div style="flex:1"><b style="font-size:18px">משימת היום</b>'+
       '<div style="color:var(--muted);font-weight:600;margin:2px 0 10px">'+esc(mp.mission.label)+' · '+mp.value+'/'+mp.mission.target+'</div>'+
       '<div class="bar"><i style="width:'+misPct+'%"></i></div></div>'+
@@ -5196,7 +5210,8 @@ function viewChallenges(){
     :'<div class="access-strip" style="margin:14px 0"><b>בגרסה החינמית: 2 אתגרי קליעה בשבוע</b><span>'+
       (freeChallengesLeft()>0?"נשארו לך "+freeChallengesLeft()+" השבוע":"סיימת את 2 האתגרים של השבוע, ביום ראשון מתחדש")+
       ' · האתגר היומי במנוי</span><button class="btn" onclick="openPaywall(\'אתגרים בלי הגבלה\')">בלי הגבלה במנוי</button></div>')+
-    '<p class="sec-sub">בחר אתגר, זרוק ולחץ קלעתי או החטאתי אחרי כל זריקה. האחוזים, הצדדים והשיא האישי מחושבים לבד.</p>';
+    '<p class="sec-sub">בחר אתגר, זרוק ולחץ קלעתי או החטאתי אחרי כל זריקה. האחוזים, הצדדים והשיא האישי מחושבים לבד.</p>'+
+    duelCardHtml();
   SHOOT_GROUPS.forEach(function(group){
     html+='<h2 class="sec">'+esc(group)+'</h2><div class="grid">'+
       SHOOT_CHALLENGES.filter(function(c){return c.group===group;}).map(function(def){
@@ -5223,7 +5238,9 @@ function chalPlan(def){
 }
 function startChallenge(id){
   var def=chalDef(id); if(!def) return;
-  if(!isPro()){
+  var isDuelAccept=!!(duelRun&&duelRun.mode==="accept"&&duelRun.challengeId===id);
+  if(duelRun&&duelRun.challengeId!==id) duelRun=null;
+  if(!isPro()&&!isDuelAccept){
     if(dailyDefForKey(todayKey()).id===id){ openPaywall("האתגר היומי"); return; }
     if(freeChallengesLeft()<=0){ openPaywall("סיימת את 2 האתגרים החינמיים של השבוע"); return; }
   }
@@ -5336,7 +5353,7 @@ function quitChallenge(){
     toast("לחץ שוב על ✕ ליציאה בלי לשמור");
     return;
   }
-  stopSessionTimer(); chal=null; closeScreen(); render();
+  stopSessionTimer(); chal=null; duelRun=null; closeScreen(); render();
 }
 function finishChallenge(partial){
   var def=chal.def;
@@ -5359,6 +5376,13 @@ function finishChallenge(partial){
     }
   }
   stopSessionTimer();
+  if(duelRun){
+    if(partial){ duelRun=null; }
+    else if((chal=null,handleDuelFinish(rec))){
+      if(navigator.vibrate) navigator.vibrate([40,60,40]);
+      return;
+    }
+  }
   var isRecord=false;
   if(!partial){
     if(!prevBest) isRecord=challengeRuns(def.id).length>0;
@@ -6446,6 +6470,25 @@ function coachReply(raw){
       "\nהמספר שהכי שווה לעקוב אחריו הוא האחוזים לאורך שבועות, לא יום אחד חם.",
       actions:[{label:"לדף ההתקדמות",fn:"go('progress')"},{label:"למעקב המשחקים",fn:"go('games')"}]};
   }
+  if(has(["האימון הבא שלי","אימון הבא","מה האימון הבא"])){
+    var nextData=nextWorkoutData();
+    coachSet(coachCtx.topic,coachCtx.detail,null);
+    return {text:"האימון הבא שלך הוא "+nextData.focus.title+": "+nextData.drills.length+" תרגילים, כ-"+nextData.minutes+" דקות.\n"+nextData.reasons.join("\n")+"\nהדגש: "+nextData.focus.cue,
+      drills:nextData.drills.slice(0,3).map(function(d){return d.id;}),
+      actions:[{label:"התחל את האימון הבא",fn:"startNextWorkout()"}].concat(coachQr(["מה להתאמן היום?"]))};
+  }
+  if(has(["לפני משחק","מטרה למשחק"])){
+    return {text:"לפני משחק בוחרים מטרה אחת בלבד, כזאת שאפשר למדוד גם אם הזריקות לא נכנסות. למשל: הזריקה הפתוחה הראשונה לוקחים, או שתי חדירות חזקות.",
+      actions:[{label:"בחר מטרה למשחק",fn:"openGamePrep()"}]};
+  }
+  if(has(["אחרי משחק","סיכום משחק"])){
+    return {text:"אחרי משחק מסכמים ב-30 שניות: עמדת במטרה, מה עבד ומה לשפר. מזה אני בונה לך את האימון הבא.",
+      actions:[{label:"סיכום אחרי משחק",fn:"openGameDebrief()"}]};
+  }
+  if(has(["אתגר מול חבר","לאתגר חבר","אתגר חבר"])){
+    return {text:"אתה עושה אתגר קליעה, שולח קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.",
+      actions:[{label:"צור אתגר לחבר",fn:"openDuelCreate()"}]};
+  }
   if(has(["מה להתאמן","אימון היום","מה לעשות היום","מה האימון","אימון שלי","כן, מה להתאמן"])){
     coachSet(coachCtx.topic,coachCtx.detail,null);
     return coachTodayReply();
@@ -6713,6 +6756,487 @@ function resetAll(btn){
   else{ btn.dataset.arm="1"; btn.textContent="בטוח? לחץ שוב לאיפוס"; setTimeout(function(){btn.dataset.arm="";btn.textContent="אפס הכול";},3500); }
 }
 
+/* ---------- next personal workout + before/after game + friend duel ---------- */
+var NEXT_FOCUS={
+  "threes-short":{title:"שלשות עם רגליים",cue:"רגליים מוכנות לפני התפיסה, עלייה יחד עם הכדור ושחרור גבוה. לא לדחוף מהחזה.",drills:["catch-shoot","around-arc","corner-three","transition-three"]},
+  "threes-side":{title:"שלשות ישרות",cue:"מרפק מתחת לכדור, שחרור ישר למעלה ויד נשארת באוויר עד שהכדור מגיע לסל.",drills:["catch-shoot","corner-three","around-arc","free-throws"]},
+  "threes-fatigue":{title:"שלשות בעייפות",cue:"אותה טכניקה גם כשמתנשפים. רגליים קודם, לא זריקה מהידיים בלבד.",drills:["around-arc","transition-three","corner-three","ft-pressure"]},
+  "threes-defender":{title:"שלשות מול סגירה",cue:"רגליים מסודרות לפני התפיסה ושחרור בפחות משנייה, לפני שהשומר מגיע.",drills:["catch-shoot","screen-shot","step-back-shot","transition-three"]},
+  "threes":{title:"שלשות בקצב משחק",cue:"תפיסה, רגליים מוכנות ושחרור מהיר. לא רק זריקות נוחות בעמידה.",drills:["catch-shoot","around-arc","corner-three","screen-shot"]},
+  "confidence-shot":{title:"לקחת את הזריקה",cue:"הזריקה הפתוחה הראשונה לוקחים. מודדים את הלקיחה, לא רק אם נכנס.",drills:["catch-shoot","pull-up-right","pull-up-left","screen-shot"]},
+  "confidence-drive":{title:"לתקוף בלי היסוס",cue:"הטעיה אחת והחלטה מיד: קרוס, סטפ־בק או המשך לאותו צד. לא עוצרים באמצע.",drills:["hesitation-cross","hesitation-stepback","hesitation-go","speed-change"]},
+  "confidence-decision":{title:"החלטה לפני התפיסה",cue:"שומר רחוק = זריקה. סוגר מהר = חדירה. עזרה באה = מסירה. אין החלטה חדשה אחרי התפיסה.",drills:["hesitation-cross","hesitation-stepback","hesitation-go","catch-shoot"]},
+  "confidence-coach":{title:"להרוויח דקות בלי פחד",cue:"הגנה, ריצה למתפרצת וחדירה חזקה אחת. טעית? מיד ספרינט להגנה.",drills:["hesitation-cross","defensive-slide","sprint-back","hesitation-go"]},
+  "confidence":{title:"ביטחון מהוכחות קטנות",cue:"מהלך אחד בטוח, מטרה אחת קטנה, וחזרה על זה עד שזה בא לבד במשחק.",drills:["hesitation-cross","hesitation-stepback","catch-shoot","speed-change"]},
+  "right":{title:"יד ימין אמיתית",cue:"כדרור נמוך וצמוד, דחיפה מלמעלה, יציאה חזקה וסיום בימין.",drills:["right-weak-fix","pound-right","pull-up-right","in-out","layup-right"]},
+  "handles":{title:"שליטה תחת לחץ",cue:"מבט למעלה, כדור נמוך וקרוב לגוף, ושינוי קצב לפני שהשומר חוטף.",drills:["eyes-up","right-weak-fix","two-ball","retreat-cross"]},
+  "finishing":{title:"סיומים שהופכים לנקודות",cue:"מהירות מלאה, סיום גבוה ובשתי הידיים. לא לברוח מהמגע.",drills:["layup-right","layup-left","floater","euro-step"]},
+  "defense":{title:"הגנה שמקבלת דקות",cue:"עמידה נמוכה, צעדי החלקה בלי להצליב רגליים וסגירה מהירה לקלע.",drills:["defensive-slide","closeout","help-recover","sprint-back"]},
+  "athletic":{title:"מהירות וכוח",cue:"איכות לפני כמות, נחיתות נקיות ומנוחה בין סטים.",drills:["jump-rope","sprint-10m","change-direction","bulgarian-split"]},
+  "shooting":{title:"קליעה בקצב משחק",cue:"בתנועה, בעייפות ועם שחרור מהיר. מה שנמדד משתפר.",drills:["catch-shoot","pull-up-right","around-arc","free-throws"]},
+  "pain":{title:"חזרה זהירה",cue:"לא מתאמנים דרך כאב חד. חיזוק הדרגתי, ואם הכאב חוזר מדברים עם מבוגר או רופא.",drills:["ankle-strength","bulgarian-split","core-rotation"]}
+};
+function focusFromText(text){
+  var t=String(text||"");
+  if(/שלשות.*קצרות|קצרות/.test(t)&&/שלש/.test(t)) return "threes-short";
+  if(/פוגעות בצד|שלשות.*צד/.test(t)) return "threes-side";
+  if(/שלשות.*עייפ|עייפות/.test(t)&&/שלש|זריק/.test(t)) return "threes-fatigue";
+  if(/שומר שסוגר|סוגר עליי/.test(t)) return "threes-defender";
+  if(/שלשות לא נכנס|לא קולע שלשות|שלשות/.test(t)) return "threes";
+  if(/מאמן צועק|מוריד אותי|ספסל/.test(t)) return "confidence-coach";
+  if(/מהסס|היסוס|מתלבט|החלטה/.test(t)) return "confidence-decision";
+  if(/לא מעז לזרוק|מוותר על זריקה|ביטחון.*זריקה/.test(t)) return "confidence-shot";
+  if(/לא מעז לחדור|ביטחון.*חדירה|לתקוף/.test(t)) return "confidence-drive";
+  if(/ביטחון|מפחד לטעות/.test(t)) return "confidence";
+  if(/יד ימין|ימין חלשה|חדירה בימין|כדרור בימין/.test(t)) return "right";
+  if(/כדור בורח|מסתכל על הכדור|שליטה|כדרור|קרוס/.test(t)) return "handles";
+  if(/סיומ|לייאפ|צבע/.test(t)) return "finishing";
+  if(/הגנה|עוברים אותי/.test(t)) return "defense";
+  if(/קפיצ|מהיר|כושר|כוח/.test(t)) return "athletic";
+  if(/כאב|פציעה|קרסול/.test(t)) return "pain";
+  if(/קליעה|זריקות לא נכנס/.test(t)) return "shooting";
+  return "";
+}
+function latestDebrief(){
+  var list=(store.gameDebriefs||[]).slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  return list[0]||null;
+}
+function nextWorkoutData(){
+  if(isPro()) ensureCoach();
+  var reasons=[], focusKey="", source="";
+  var debrief=latestDebrief();
+  if(debrief&&(Date.now()-(debrief.createdAt||0))<14*86400000){
+    focusKey=debrief.focus||focusFromText(debrief.improve);
+    if(focusKey){
+      source="debrief";
+      reasons.push("מהסיכום אחרי המשחק האחרון: לשפר "+(debrief.improve||NEXT_FOCUS[focusKey].title));
+      if(debrief.goal) reasons.push("המטרה למשחק הייתה: "+debrief.goal+(debrief.goalDone==="yes"?" — עמדת בה":debrief.goalDone==="partly"?" — עמדת בה חלקית":""));
+    }
+  }
+  if(!focusKey&&coachCtx&&coachCtx.topic){
+    focusKey=coachCtx.detail&&NEXT_FOCUS[coachCtx.detail]?coachCtx.detail:
+      coachCtx.topic==="threes"?"threes":coachCtx.topic==="confidence"?"confidence":
+      coachCtx.topic==="hesitation"?"confidence-drive":
+      NEXT_FOCUS[coachCtx.topic]?coachCtx.topic:"";
+    var memory=coachMemorySummary();
+    if(focusKey&&memory){
+      source="coach";
+      reasons.push("מהמאמן: "+coachWhenLabel(memory.at)+" אמרת ש"+memory.text);
+    }
+  }
+  var games=gamesSorted(), last=games[0];
+  if(last){
+    var gameFocus="";
+    if((+last.confidence||0)>0&&+last.confidence<=2) gameFocus="confidence";
+    else if((+last.threeA||0)>=3&&(+last.threeM||0)/(+last.threeA||1)<0.25) gameFocus="threes";
+    else if((+last.minutes||0)>0&&+last.minutes<=10) gameFocus="confidence-coach";
+    else if((+last.points||0)<(store.gameGoal||15)/2&&(+last.fgA||0)<=4) gameFocus="confidence-drive";
+    if(!focusKey&&gameFocus){
+      focusKey=gameFocus; source="game";
+      reasons.push("מהמשחק האחרון מול "+(last.opponent||"היריבה")+": "+last.points+" נקודות ב-"+last.minutes+" דקות");
+    }else if(gameFocus===focusKey){
+      reasons.push("גם המשחק האחרון מול "+(last.opponent||"היריבה")+" מצביע על אותו נושא: "+last.points+" נקודות ב-"+last.minutes+" דקות");
+    }
+  }
+  var a=store.answers||{};
+  if(!focusKey){
+    focusKey=focusFromText((hardestText(a)||"")+" "+(a.note||""))||
+      (a.weakHand==="ימין"?"right":"confidence");
+    source="answers";
+    reasons.push(hardestText(a)?"מהשאלון: קשה לך "+hardestText(a):"מהתוכנית האישית שלך");
+  }
+  if(a.position) reasons.push("בנוי לעמדה שלך: "+a.position);
+  if(a.weakHand) reasons.push("יד חלשה: "+a.weakHand);
+  var focus=NEXT_FOCUS[focusKey]||NEXT_FOCUS.confidence;
+  var done=doneTodayIds(), ids=[], seen={};
+  function addId(id){
+    if(id&&drillById(id)&&!seen[id]){ seen[id]=true; ids.push(id); }
+  }
+  focus.drills.forEach(addId);
+  var plan=planDrills()||[];
+  plan.forEach(function(d){ if(!done[d.id]) addId(d.id); });
+  plan.forEach(function(d){ addId(d.id); });
+  var cap=Math.min(75,Math.max(35,(a.sessionMinutes||60)));
+  var picked=[], mins=0;
+  ids.forEach(function(id){
+    var d=drillById(id);
+    if(picked.length<4||(picked.length<6&&mins+d.minutes<=cap)){
+      picked.push(d); mins+=d.minutes;
+    }
+  });
+  var todayName=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"][new Date().getDay()];
+  var trainingDays=Array.isArray(a.trainingDays)?a.trainingDays:[];
+  var isTrainingDay=!trainingDays.length||trainingDays.indexOf(todayName)>=0;
+  return {focusKey:focusKey,focus:focus,drills:picked,minutes:mins,reasons:reasons,
+    source:source,isTrainingDay:isTrainingDay,todayName:todayName,trainingDays:trainingDays};
+}
+function nextWorkoutCardHtml(){
+  if(!isPro()){
+    return '<section class="card" style="margin-top:14px;border:2px solid #ffd2b8"><b style="font-size:21px;font-weight:900">האימון הבא שלי</b>'+
+      '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי המאמן בונה לך אימון אחד מדויק לפי מה שכתבת לו, המשחק האחרון והתוכנית שלך. לא עוד רשימת תרגילים כללית.</p>'+
+      '<button class="btn" onclick="openPaywall(\'האימון הבא שלי\')">פתח במנוי</button></section>';
+  }
+  var data=nextWorkoutData();
+  return '<section class="card" style="margin-top:14px;border:2px solid #ffd2b8">'+
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:21px;font-weight:900">האימון הבא שלי</b>'+
+    '<span class="tag cat">'+esc(data.focus.title)+'</span>'+
+    '<span style="margin-inline-start:auto;font-weight:900;color:var(--orange)">'+data.drills.length+' תרגילים · כ-'+data.minutes+' דקות</span></div>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:8px 0">'+esc(data.reasons[0]||data.focus.cue)+'</p>'+
+    '<p style="font-weight:800;line-height:1.55;margin:0 0 12px">'+esc(data.focus.cue)+'</p>'+
+    (data.isTrainingDay?"":'<p style="color:var(--muted);font-weight:700;line-height:1.5">היום יום '+esc(data.todayName)+', לא אחד מימי האימון לבד שבחרת ('+esc(data.trainingDays.join(", "))+'). אפשר לשמור לאימון הבא, או להתחיל אם אתה במגרש.</p>')+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn orange" onclick="startNextWorkout()">התחל את האימון הבא</button>'+
+    '<button class="btn ghost" onclick="openNextWorkout()">למה דווקא האימון הזה?</button></div></section>';
+}
+function openNextWorkout(){
+  if(!isPro()){ openPaywall("האימון הבא שלי"); return; }
+  var data=nextWorkoutData();
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>האימון הבא שלי</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:16px">'+esc(data.focus.title)+' · '+data.drills.length+' תרגילים · כ-'+data.minutes+' דקות</p>'+
+    '<div class="callout blue" style="margin-bottom:14px"><b>למה דווקא זה?</b><br>'+data.reasons.map(esc).join("<br>")+
+    '<br><b>הדגש באימון:</b> '+esc(data.focus.cue)+'</div>'+
+    '<div class="card">'+data.drills.map(function(d,i){
+      return '<button class="plan-row" onclick="openDrill(\''+d.id+'\')"><span class="n">'+(i+1)+'</span>'+esc(d.name)+
+        '<span class="m">'+d.minutes+' דק׳</span></button>';
+    }).join("")+'</div>'+
+    '<button class="btn orange block" style="margin-top:18px" onclick="startNextWorkout()">התחל את האימון</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'coach\')">דבר עם המאמן קודם</button></div>');
+}
+function startNextWorkout(){
+  if(!isPro()){ openPaywall("האימון הבא שלי"); return; }
+  var data=nextWorkoutData();
+  startQueue(data.drills.map(function(d){return d.id;}).join(","),"next-personal");
+}
+
+var GAME_GOALS=[
+  {id:"first-shot",label:"הזריקה הפתוחה הראשונה לוקחים",focus:"confidence-shot"},
+  {id:"two-drives",label:"שתי חדירות חזקות עד הסוף",focus:"confidence-drive"},
+  {id:"decide-fast",label:"החלטה מיד, בלי לעצור באמצע מהלך",focus:"confidence-decision"},
+  {id:"defense-minutes",label:"הגנה וריבאונד כדי להרוויח דקות",focus:"confidence-coach"},
+  {id:"right-drive",label:"חדירה אחת חזקה בימין",focus:"right"},
+  {id:"threes-legs",label:"שלשות עם רגליים מוכנות לפני התפיסה",focus:"threes"}
+];
+var gamePrepDraftGoal="";
+function gamePrepCardHtml(){
+  if(!isPro()){
+    return '<section class="card" style="margin-top:14px"><b style="font-size:20px;font-weight:900">לפני ואחרי משחק</b>'+
+      '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי בוחרים מטרה אחת לפני המשחק, מסכמים ב-30 שניות אחריו, והאימון הבא משתנה לפי מה שקרה באמת.</p>'+
+      '<button class="btn" onclick="openPaywall(\'לפני ואחרי משחק\')">פתח במנוי</button></section>';
+  }
+  var prep=store.gamePrep, debrief=latestDebrief();
+  if(prep){
+    return '<section class="card" style="margin-top:14px;border:2px solid #b9d2ff">'+
+      '<b style="font-size:20px;font-weight:900">המטרה למשחק הבא</b>'+
+      '<p style="font-size:18px;font-weight:900;line-height:1.5;margin:8px 0">'+esc(prep.goal)+'</p>'+
+      '<p style="color:var(--muted);font-weight:700;line-height:1.5">'+(prep.opponent?"מול "+esc(prep.opponent)+" · ":"")+
+      'רק מטרה אחת. לא עשרה דברים בראש בזמן משחק.</p>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn orange" onclick="openGameDebrief()">המשחק נגמר — סיכום קצר</button>'+
+      '<button class="btn ghost" onclick="openGamePrep()">שנה מטרה</button></div></section>';
+  }
+  return '<section class="card" style="margin-top:14px">'+
+    '<b style="font-size:20px;font-weight:900">לפני ואחרי משחק</b>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">'+
+    (debrief?"הסיכום האחרון כבר שינה את האימון הבא שלך. למשחק הבא בוחרים שוב מטרה אחת בלבד."
+      :"מטרה אחת לפני המשחק, סיכום של 30 שניות אחריו, והאימון הבא נבנה ממה שקרה באמת.")+'</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="openGamePrep()">בחר מטרה למשחק</button>'+
+    '<button class="btn ghost" onclick="openGameDebrief()">סיכום אחרי משחק</button></div></section>';
+}
+function openGamePrep(){
+  if(!isPro()){ openPaywall("לפני ואחרי משחק"); return; }
+  var prep=store.gamePrep||{};
+  gamePrepDraftGoal=prep.goalId||"";
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>לפני המשחק</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:16px">בוחרים מטרה אחת בלבד. כזאת שאפשר למדוד גם אם הזריקות לא נכנסות.</p>'+
+    '<div class="chips" id="gameGoalChips">'+GAME_GOALS.map(function(g){
+      return '<button class="chip'+(gamePrepDraftGoal===g.id?" on":"")+'" onclick="pickGameGoal(\''+g.id+'\')">'+esc(g.label)+'</button>';
+    }).join("")+'</div>'+
+    '<div class="field"><label for="prepOpponent">נגד מי? לא חובה</label>'+
+    '<input id="prepOpponent" type="text" autocomplete="off" placeholder="למשל: הפועל חולון" value="'+esc(prep.opponent||"")+'"></div>'+
+    '<p class="q-error" id="prepError"></p>'+
+    '<button class="btn orange block" onclick="saveGamePrep()">זו המטרה שלי</button></div>');
+}
+function pickGameGoal(id){
+  gamePrepDraftGoal=id;
+  var box=$("gameGoalChips");
+  if(box) box.innerHTML=GAME_GOALS.map(function(g){
+    return '<button class="chip'+(gamePrepDraftGoal===g.id?" on":"")+'" onclick="pickGameGoal(\''+g.id+'\')">'+esc(g.label)+'</button>';
+  }).join("");
+}
+function saveGamePrep(){
+  var goal=GAME_GOALS.filter(function(g){return g.id===gamePrepDraftGoal;})[0];
+  if(!goal){ $("prepError").textContent="בחר מטרה אחת למשחק."; return; }
+  store.gamePrep={goalId:goal.id,goal:goal.label,focus:goal.focus,
+    opponent:$("prepOpponent").value.trim(),createdAt:Date.now()};
+  save(); closeScreen(); render();
+  toast("המטרה למשחק נשמרה");
+}
+var debriefDraft={goalDone:"",worked:"",improve:"",confidence:0};
+var DEBRIEF_WORKED=["לקחתי זריקות בלי היסוס","חדרתי חזק","ההגנה נתנה לי ביטחון","השלשות נכנסו","החלטתי מהר"];
+var DEBRIEF_IMPROVE=["השלשות לא נכנסות","אין לי ביטחון במשחק","המאמן צועק עליי","קשה לי ביד ימין","אני מהסס באמצע מהלך","הכדור בורח לי בכדרור"];
+function debriefChipsHtml(kind,options){
+  return '<div class="chips" id="debrief-'+kind+'">'+options.map(function(label){
+    return '<button class="chip'+(debriefDraft[kind]===label?" on":"")+'" onclick="pickDebrief(\''+kind+'\',this.dataset.value)" data-value="'+esc(label)+'">'+esc(label)+'</button>';
+  }).join("")+'</div>';
+}
+function openGameDebrief(){
+  if(!isPro()){ openPaywall("לפני ואחרי משחק"); return; }
+  debriefDraft={goalDone:"",worked:"",improve:"",confidence:0};
+  var prep=store.gamePrep;
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>אחרי המשחק</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:16px">שלוש שאלות קצרות. בלי נאום, בלי לשפוט את עצמך על משחק אחד.</p>'+
+    (prep?'<div class="callout blue" style="margin-bottom:14px"><b>המטרה שלך הייתה:</b> '+esc(prep.goal)+'</div>'+
+      '<h2 class="sec">עמדת במטרה?</h2>'+debriefChipsHtml("goalDone",["כן","חלקית","לא"]):"")+
+    '<h2 class="sec">מה עבד לך?</h2>'+debriefChipsHtml("worked",DEBRIEF_WORKED)+
+    '<h2 class="sec">מה לשפר לאימון הבא?</h2>'+debriefChipsHtml("improve",DEBRIEF_IMPROVE)+
+    '<h2 class="sec">כמה ביטחון הרגשת?</h2><div class="chips" id="debrief-confidence">'+
+    [1,2,3,4,5].map(function(n){
+      return '<button class="chip" onclick="pickDebriefConfidence('+n+')">'+n+'</button>';
+    }).join("")+'</div>'+
+    '<p class="q-error" id="debriefError"></p>'+
+    '<button class="btn orange block" onclick="saveGameDebrief()">שמור ובנה לי את האימון הבא</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="openGameForm()">רשום גם נקודות ודקות</button></div>');
+}
+function pickDebrief(kind,value){
+  debriefDraft[kind]=value;
+  var options=kind==="goalDone"?["כן","חלקית","לא"]:kind==="worked"?DEBRIEF_WORKED:DEBRIEF_IMPROVE;
+  var box=$("debrief-"+kind);
+  if(box) box.innerHTML=options.map(function(label){
+    return '<button class="chip'+(debriefDraft[kind]===label?" on":"")+'" onclick="pickDebrief(\''+kind+'\',this.dataset.value)" data-value="'+esc(label)+'">'+esc(label)+'</button>';
+  }).join("");
+}
+function pickDebriefConfidence(n){
+  debriefDraft.confidence=n;
+  var box=$("debrief-confidence");
+  if(box) box.innerHTML=[1,2,3,4,5].map(function(x){
+    return '<button class="chip'+(debriefDraft.confidence===x?" on":"")+'" onclick="pickDebriefConfidence('+x+')">'+x+'</button>';
+  }).join("");
+}
+function saveGameDebrief(){
+  var prep=store.gamePrep;
+  if(prep&&!debriefDraft.goalDone){ $("debriefError").textContent="עמדת במטרה? בחר כן, חלקית או לא."; return; }
+  if(!debriefDraft.worked){ $("debriefError").textContent="בחר מה עבד לך במשחק."; return; }
+  if(!debriefDraft.improve){ $("debriefError").textContent="בחר מה לשפר לאימון הבא."; return; }
+  if(!debriefDraft.confidence){ $("debriefError").textContent="דרג ביטחון מ-1 עד 5."; return; }
+  var focus=focusFromText(debriefDraft.improve)||(prep&&prep.focus)||"confidence";
+  var rec={id:"debrief-"+Date.now(),createdAt:Date.now(),
+    goal:prep?prep.goal:"",goalDone:debriefDraft.goalDone==="כן"?"yes":debriefDraft.goalDone==="חלקית"?"partly":"no",
+    worked:debriefDraft.worked,improve:debriefDraft.improve,
+    confidence:debriefDraft.confidence,focus:focus};
+  store.gameDebriefs=(store.gameDebriefs||[]).concat([rec]).slice(-30);
+  store.gamePrep=null;
+  save();
+  var data=nextWorkoutData();
+  openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+    '<div style="font-size:56px">🏀</div><h2 class="sec">הסיכום נשמר</h2>'+
+    '<p class="sec-sub">מה שעבד: '+esc(rec.worked)+'<br>מה לשפר: '+esc(rec.improve)+'</p>'+
+    '<div class="callout blue" style="text-align:right;margin:14px 0"><b>האימון הבא שלך כבר השתנה:</b> '+esc(data.focus.title)+
+    '<br>'+esc(data.focus.cue)+'<br>'+data.drills.length+' תרגילים · כ-'+data.minutes+' דקות</div>'+
+    '<button class="btn orange block" onclick="startNextWorkout()">התחל את האימון הבא</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="openGameForm()">רשום נקודות ודקות</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+}
+
+var DUEL_CHALLENGES=["ft15","three25","mid20","mixed30"];
+var duelDraftChallenge="three25", duelRun=null, duelInviteShown=false;
+function duelStats(){
+  var wins=0,losses=0,ties=0,waiting=0;
+  (store.duels||[]).forEach(function(d){
+    if(d.result==="win") wins++; else if(d.result==="loss") losses++;
+    else if(d.result==="tie") ties++; else waiting++;
+  });
+  return {wins:wins,losses:losses,ties:ties,waiting:waiting,total:(store.duels||[]).length};
+}
+function duelCardHtml(){
+  var st=duelStats();
+  if(!isPro()){
+    return '<section class="card" style="margin-top:14px"><b style="font-size:20px;font-weight:900">אתגר מול חבר</b>'+
+      '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי יוצרים אתגר קליעה ושולחים קישור לחבר. החבר יכול לקבל את האתגר גם בחינם, לעשות אותו ולשלוח תוצאה בחזרה.'+
+      (st.total?' המאזן שלך: '+st.wins+' ניצחונות, '+st.losses+' הפסדים'+(st.ties?', '+st.ties+' תיקו':'')+'.':"")+'</p>'+
+      '<button class="btn" onclick="openPaywall(\'אתגר מול חבר\')">צור אתגר במנוי</button></section>';
+  }
+  return '<section class="card" style="margin-top:14px">'+
+    '<b style="font-size:20px;font-weight:900">אתגר מול חבר</b>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">אתה עושה אתגר קליעה, שולח קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.'+
+    (st.total?' המאזן שלך: <b>'+st.wins+' ניצחונות · '+st.losses+' הפסדים'+(st.ties?' · '+st.ties+' תיקו':'')+(st.waiting?' · '+st.waiting+' מחכים לתוצאה':'')+'</b>.':"")+'</p>'+
+    '<button class="btn orange" onclick="openDuelCreate()">צור אתגר לחבר</button>'+
+    ((store.duels||[]).length?'<div style="margin-top:14px">'+(store.duels||[]).slice().reverse().slice(0,3).map(function(d){
+      var def=chalDef(d.challengeId);
+      return '<div class="break-row"><span>'+esc(def?def.name:d.challengeId)+' · '+esc(d.makes)+'/'+esc(d.attempts)+'</span><b>'+
+        (d.result==="win"?"ניצחת 🏆":d.result==="loss"?"הפסדת":d.result==="tie"?"תיקו":"מחכה לחבר")+'</b></div>';
+    }).join("")+'</div>':"")+
+    '</section>';
+}
+function duelPlayerName(){
+  var a=accessState();
+  if(a.name) return a.name;
+  var email=currentAccountEmail();
+  return email?email.split("@")[0]:"שחקן Top Player";
+}
+function openDuelCreate(){
+  if(!isPro()){ openPaywall("אתגר מול חבר"); return; }
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>אתגר מול חבר</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:16px">בוחרים אתגר, אתה עושה אותו קודם, ואז שולחים לחבר קישור עם התוצאה שלך. החבר עושה בדיוק אותו אתגר.</p>'+
+    '<div class="field"><label for="duelName">השם שיופיע לחבר</label>'+
+    '<input id="duelName" type="text" maxlength="30" autocomplete="off" value="'+esc(duelPlayerName())+'"></div>'+
+    '<h2 class="sec">איזה אתגר?</h2><div class="chips" id="duelChallengeChips">'+
+    DUEL_CHALLENGES.map(function(id){
+      var def=chalDef(id);
+      return '<button class="chip'+(duelDraftChallenge===id?" on":"")+'" onclick="pickDuelChallenge(\''+id+'\')">'+esc(def.name)+'</button>';
+    }).join("")+'</div>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55">בכנות: התוצאות מדווחות על ידי השחקנים בלחיצות קלעתי/החטאתי, בלי אימות מצלמה. זה אתגר חברותי, לא שיפוט רשמי.</p>'+
+    '<button class="btn orange block" onclick="startDuelCreate()">התחל את האתגר שלי</button></div>');
+}
+function pickDuelChallenge(id){
+  duelDraftChallenge=id;
+  var box=$("duelChallengeChips");
+  if(box) box.innerHTML=DUEL_CHALLENGES.map(function(cid){
+    var def=chalDef(cid);
+    return '<button class="chip'+(duelDraftChallenge===cid?" on":"")+'" onclick="pickDuelChallenge(\''+cid+'\')">'+esc(def.name)+'</button>';
+  }).join("");
+}
+function startDuelCreate(){
+  if(!isPro()){ openPaywall("אתגר מול חבר"); return; }
+  var name=($("duelName")?$("duelName").value.trim():"")||duelPlayerName();
+  duelRun={mode:"create",name:name.slice(0,30),challengeId:duelDraftChallenge};
+  startChallenge(duelDraftChallenge);
+}
+function duelEncode(data){
+  var json=JSON.stringify(data);
+  return btoa(unescape(encodeURIComponent(json))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function duelDecode(code){
+  try{
+    var b64=String(code||"").replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4) b64+="=";
+    var data=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if(!data||DUEL_CHALLENGES.indexOf(data.challengeId)<0) return null;
+    data.makes=Math.max(0,Math.min(200,parseInt(data.makes,10)||0));
+    data.attempts=Math.max(0,Math.min(200,parseInt(data.attempts,10)||0));
+    if(data.makes>data.attempts) return null;
+    data.name=String(data.name||"חבר").slice(0,30);
+    if(data.oppName) data.oppName=String(data.oppName).slice(0,30);
+    if(data.oppMakes!==undefined){
+      data.oppMakes=Math.max(0,Math.min(200,parseInt(data.oppMakes,10)||0));
+      data.oppAttempts=Math.max(0,Math.min(200,parseInt(data.oppAttempts,10)||0));
+      if(data.oppMakes>data.oppAttempts) return null;
+    }
+    return data;
+  }catch(e){ return null; }
+}
+function duelLink(data){
+  return location.origin+location.pathname+"?duel="+duelEncode(data);
+}
+function shareDuelLink(link,text){
+  if(navigator.share){
+    navigator.share({title:"אתגר Top Player",text:text,url:link}).catch(function(){});
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text+" "+link).then(function(){ toast("הקישור הועתק, שלח אותו לחבר"); });
+  }else{
+    toast("העתק את הקישור מהמסך ושלח לחבר");
+  }
+}
+function duelResultFor(mineMakes,mineAttempts,oppMakes,oppAttempts){
+  var mine=mineAttempts?mineMakes/mineAttempts:0;
+  var opp=oppAttempts?oppMakes/oppAttempts:0;
+  if(mine>opp||(mine===opp&&mineMakes>oppMakes)) return "win";
+  if(mine<opp||(mine===opp&&mineMakes<oppMakes)) return "loss";
+  return "tie";
+}
+function handleDuelFinish(rec){
+  var run=duelRun; duelRun=null;
+  if(!run) return false;
+  var def=chalDef(rec.challengeId);
+  if(run.mode==="create"){
+    var duel={id:"duel-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+      role:"challenger",name:run.name,challengeId:rec.challengeId,
+      makes:rec.makes,attempts:rec.attempts,result:"waiting",createdAt:Date.now()};
+    store.duels=(store.duels||[]).concat([duel]).slice(-50); save();
+    var link=duelLink({type:"invite",id:duel.id,name:duel.name,challengeId:duel.challengeId,
+      makes:duel.makes,attempts:duel.attempts,createdAt:duel.createdAt});
+    var text="אני מאתגר אותך ב-Top Player: "+def.name+". קלעתי "+duel.makes+"/"+duel.attempts+". תעשה אותו אתגר ותנסה לעבור אותי";
+    openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+      '<div style="font-size:56px">⚔️</div><h2 class="sec">האתגר מוכן לשליחה</h2>'+
+      '<p class="sec-sub">'+esc(def.name)+'<br>התוצאה שלך: <b>'+duel.makes+"/"+duel.attempts+" · "+chalPct(duel.makes,duel.attempts)+'%</b></p>'+
+      '<div class="field" style="text-align:right"><label for="duelLinkBox">קישור לחבר</label>'+
+      '<input id="duelLinkBox" type="text" dir="ltr" style="text-align:left" readonly value="'+esc(link)+'"></div>'+
+      '<button class="btn orange block" onclick="shareDuelLink(this.dataset.link,this.dataset.text)" data-link="'+esc(link)+'" data-text="'+esc(text)+'">שלח לחבר</button>'+
+      '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+    return true;
+  }
+  if(run.mode==="accept"){
+    var invite=run.invite;
+    var result=duelResultFor(rec.makes,rec.attempts,invite.makes,invite.attempts);
+    var myName=run.name||duelPlayerName();
+    var duel2={id:invite.id||("duel-"+Date.now()),role:"opponent",name:myName,oppName:invite.name,
+      challengeId:rec.challengeId,makes:rec.makes,attempts:rec.attempts,
+      oppMakes:invite.makes,oppAttempts:invite.attempts,result:result,createdAt:Date.now()};
+    store.duels=(store.duels||[]).filter(function(d){return d.id!==duel2.id;}).concat([duel2]).slice(-50);
+    store.pendingDuel=null; save();
+    var resultLink=duelLink({type:"result",id:duel2.id,name:invite.name,oppName:myName,
+      challengeId:rec.challengeId,makes:invite.makes,attempts:invite.attempts,
+      oppMakes:rec.makes,oppAttempts:rec.attempts,createdAt:Date.now()});
+    var resultText=result==="win"?"ניצחתי אותך באתגר "+def.name+": "+rec.makes+"/"+rec.attempts+" מול "+invite.makes+"/"+invite.attempts
+      :result==="loss"?"עשיתי את האתגר "+def.name+": "+rec.makes+"/"+rec.attempts+". ניצחת הפעם"
+      :"תיקו באתגר "+def.name+": "+rec.makes+"/"+rec.attempts+" מול "+invite.makes+"/"+invite.attempts;
+    openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+      '<div style="font-size:56px">'+(result==="win"?"🏆":result==="tie"?"🤝":"🏀")+'</div>'+
+      '<h2 class="sec">'+(result==="win"?"ניצחת את "+esc(invite.name):result==="tie"?"תיקו מול "+esc(invite.name):esc(invite.name)+" ניצח הפעם")+'</h2>'+
+      '<div class="stats" style="grid-template-columns:1fr 1fr;margin-top:16px">'+
+      '<div class="stat"><b>'+rec.makes+"/"+rec.attempts+'</b><span>אתה · '+chalPct(rec.makes,rec.attempts)+'%</span></div>'+
+      '<div class="stat"><b>'+invite.makes+"/"+invite.attempts+'</b><span>'+esc(invite.name)+' · '+chalPct(invite.makes,invite.attempts)+'%</span></div></div>'+
+      '<div class="field" style="text-align:right"><label for="duelResultLinkBox">קישור תוצאה לשלוח בחזרה</label>'+
+      '<input id="duelResultLinkBox" type="text" dir="ltr" style="text-align:left" readonly value="'+esc(resultLink)+'"></div>'+
+      '<button class="btn orange block" onclick="shareDuelLink(this.dataset.link,this.dataset.text)" data-link="'+esc(resultLink)+'" data-text="'+esc(resultText)+'">שלח את התוצאה בחזרה</button>'+
+      (isPro()?'<button class="btn ghost block" style="margin-top:10px" onclick="openDuelCreate()">צור אתגר חדש</button>'
+        :'<button class="btn ghost block" style="margin-top:10px" onclick="openPaywall(\'אתגר מול חבר\')">רוצה לאתגר חברים בעצמך? במנוי</button>')+
+      '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+    return true;
+  }
+  return false;
+}
+function openPendingDuel(){
+  var data=store.pendingDuel;
+  if(!data) return;
+  var def=chalDef(data.challengeId); if(!def){ store.pendingDuel=null; save(); return; }
+  if(data.type==="result"){
+    var result=duelResultFor(data.makes,data.attempts,data.oppMakes,data.oppAttempts);
+    var existing=(store.duels||[]).filter(function(d){return d.id===data.id;})[0];
+    var rec={id:data.id||("duel-"+Date.now()),role:"challenger",name:data.name,oppName:data.oppName||"חבר",
+      challengeId:data.challengeId,makes:data.makes,attempts:data.attempts,
+      oppMakes:data.oppMakes,oppAttempts:data.oppAttempts,result:result,
+      createdAt:existing?existing.createdAt:Date.now()};
+    store.duels=(store.duels||[]).filter(function(d){return d.id!==rec.id;}).concat([rec]).slice(-50);
+    store.pendingDuel=null; save();
+    openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+      '<div style="font-size:56px">'+(result==="win"?"🏆":result==="tie"?"🤝":"🏀")+'</div>'+
+      '<h2 class="sec">'+(result==="win"?"ניצחת את "+esc(rec.oppName):result==="tie"?"תיקו מול "+esc(rec.oppName):esc(rec.oppName)+" עבר אותך")+'</h2>'+
+      '<p class="sec-sub">'+esc(def.name)+'</p>'+
+      '<div class="stats" style="grid-template-columns:1fr 1fr">'+
+      '<div class="stat"><b>'+data.makes+"/"+data.attempts+'</b><span>אתה · '+chalPct(data.makes,data.attempts)+'%</span></div>'+
+      '<div class="stat"><b>'+data.oppMakes+"/"+data.oppAttempts+'</b><span>'+esc(rec.oppName)+' · '+chalPct(data.oppMakes,data.oppAttempts)+'%</span></div></div>'+
+      '<button class="btn orange block" onclick="openDuelCreate()">אתגר אותו שוב</button>'+
+      '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+    return;
+  }
+  openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+    '<div style="font-size:56px">⚔️</div><h2 class="sec">'+esc(data.name)+' מאתגר אותך</h2>'+
+    '<p class="sec-sub">'+esc(def.name)+'<br>'+esc(data.name)+' קלע <b>'+data.makes+"/"+data.attempts+" · "+chalPct(data.makes,data.attempts)+'%</b><br>עשה בדיוק אותו אתגר ותנסה לעבור אותו.</p>'+
+    '<div class="field" style="text-align:right"><label for="duelAcceptName">השם שלך</label>'+
+    '<input id="duelAcceptName" type="text" maxlength="30" autocomplete="off" value="'+esc(duelPlayerName())+'"></div>'+
+    '<button class="btn orange block" onclick="acceptPendingDuel()">קבל את האתגר</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="declinePendingDuel()">לא עכשיו</button>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.5">אפשר לקבל את האתגר הזה גם בחשבון חינמי. התוצאות מדווחות בלחיצות, בלי אימות מצלמה.</p></div>');
+}
+function acceptPendingDuel(){
+  var data=store.pendingDuel; if(!data) return;
+  var name=($("duelAcceptName")?$("duelAcceptName").value.trim():"")||duelPlayerName();
+  duelRun={mode:"accept",name:name.slice(0,30),invite:data,challengeId:data.challengeId};
+  startChallenge(data.challengeId);
+}
+function declinePendingDuel(){
+  store.pendingDuel=null; save(); closeScreen(); render();
+}
+
+
 /* ---------- premium tools (pro / active trial only) ---------- */
 function premiumToolsHtml(){
   if(!isPro()){
@@ -6720,6 +7244,9 @@ function premiumToolsHtml(){
       '<h3>הכלים החזקים של המנוי</h3>'+
       '<p>הכלים האלה נעולים בחשבון החינמי ובניסיון שפג. הם נפתחים במנוי ובניסיון פעיל של 5 ימים.</p>'+
       '<ul class="feature-list locked-tools">'+
+      '<li><span class="no">✕</span> האימון הבא שלי לפי המאמן והמשחק האחרון</li>'+
+      '<li><span class="no">✕</span> לפני ואחרי משחק עם מטרה וסיכום קצר</li>'+
+      '<li><span class="no">✕</span> יצירת אתגר מול חבר עם קישור</li>'+
       '<li><span class="no">✕</span> כרטיס שיתוף התקדמות לאינסטגרם</li>'+
       '<li><span class="no">✕</span> תזכורת אימון בימי האימון לבד שבחרת, עם מעקב רצף</li>'+
       '<li><span class="no">✕</span> ניתוח זריקה מסרטון, פריים־פריים עם רשימת בדיקה</li>'+
@@ -6734,6 +7261,17 @@ function premiumToolsHtml(){
   var permText=perm==="granted"?"התראות הדפדפן מאושרות":perm==="denied"?"התראות הדפדפן חסומות בהגדרות הדפדפן":perm==="unsupported"?"הדפדפן הזה לא תומך בהתראות":"עוד לא אישרת התראות דפדפן";
   var lastCheck=(store.shotChecks||[])[0];
   return '<h2 class="sec">הכלים שלי במנוי</h2><div class="premium-tools">'+
+  '<section class="card premium-tool"><h3>האימון הבא שלי</h3>'+
+  '<p>אימון אחד מדויק לפי מה שכתבת למאמן, הסיכום אחרי המשחק האחרון והתוכנית שלך.</p>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="startNextWorkout()">התחל את האימון הבא</button>'+
+  '<button class="btn ghost" onclick="openNextWorkout()">למה דווקא האימון הזה?</button></div></section>'+
+  '<section class="card premium-tool"><h3>לפני ואחרי משחק</h3>'+
+  '<p>מטרה אחת לפני המשחק, סיכום של 30 שניות אחריו, והאימון הבא משתנה לפי מה שקרה.</p>'+
+  '<div class="tool-actions"><button class="btn" onclick="openGamePrep()">בחר מטרה למשחק</button>'+
+  '<button class="btn ghost" onclick="openGameDebrief()">סיכום אחרי משחק</button></div></section>'+
+  '<section class="card premium-tool"><h3>אתגר מול חבר</h3>'+
+  '<p>עושים אתגר קליעה, שולחים קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.</p>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="openDuelCreate()">צור אתגר לחבר</button></div></section>'+
 
   '<section class="card premium-tool"><h3>כרטיס שיתוף התקדמות</h3>'+
   '<p>תמונה אנכית לסטורי עם הנתונים האמיתיים שלך: אחוזי קליעה, רצף ימים וגרף נקודות במשחקים. '+
@@ -7100,7 +7638,15 @@ function initPremiumReminders(){
     });
   }
   try{
-    var refMatch=location.search.match(/[?&]ref=(REF-[A-Za-z0-9]{6})\b/);
+    var initialSearch=location.search;
+    var duelMatch=initialSearch.match(/[?&]duel=([A-Za-z0-9_-]+)/);
+    if(duelMatch){
+      var duelData=duelDecode(duelMatch[1]);
+      if(duelData){ store.pendingDuel=duelData; save(); }
+      if(window.history&&history.replaceState)
+        history.replaceState(null,"",location.pathname+location.hash);
+    }
+    var refMatch=initialSearch.match(/[?&]ref=(REF-[A-Za-z0-9]{6})\b/);
     if(refMatch){
       var refCode=refMatch[1].toUpperCase();
       if(validReferralCode(refCode)&&refCode!==myReferralCode()){
@@ -7109,7 +7655,7 @@ function initPremiumReminders(){
       if(window.history&&history.replaceState)
         history.replaceState(null,"",location.pathname+location.hash);
     }
-    if(/[?&]workout=today\b/.test(location.search)){
+    if(/[?&]workout=today\b/.test(initialSearch)){
       setTimeout(openTodaysWorkout,600);
       if(window.history&&history.replaceState)
         history.replaceState(null,"",location.pathname+location.hash);
