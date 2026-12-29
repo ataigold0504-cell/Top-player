@@ -286,6 +286,14 @@ video.cam{width:100%;border-radius:20px;background:#000;aspect-ratio:3/4;object-
 .break-row span{color:var(--muted)}
 .break-row b{color:var(--navy)}
 .record-badge{display:inline-block;background:var(--good);color:#fff;font-weight:900;border-radius:999px;padding:7px 18px;font-size:16px}
+.local-duel-score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:14px 0}
+.local-duel-player{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px 10px;text-align:center;box-shadow:var(--shadow)}
+.local-duel-player.turn{border-color:var(--orange);background:#fff7f0}
+.local-duel-player b{display:block;font-size:20px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.local-duel-player .score{display:block;font-size:52px;line-height:1;font-weight:900;color:var(--orange);font-family:Archivo,Heebo,sans-serif;margin:6px 0}
+.local-duel-player span{color:var(--muted);font-weight:800}
+.local-duel-vs{display:grid;place-items:center;font-weight:900;color:var(--muted)}
+.local-duel-turn{text-align:center;background:var(--navy);color:#fff;border-radius:18px;padding:14px 16px;font-weight:900;font-size:19px;line-height:1.4}
 /* daily challenge */
 .daily-card{background:linear-gradient(140deg,#162c6b,var(--navy) 55%,#0d1c47);color:#fff;border-radius:30px;
   padding:22px 22px 20px;margin:14px 0;position:relative;overflow:hidden;box-shadow:0 16px 36px rgba(19,38,94,.28)}
@@ -2187,6 +2195,7 @@ function ensureStoreShape(s){
   if(!Array.isArray(s.gameDebriefs)) s.gameDebriefs=[];
   if(!Array.isArray(s.duels)) s.duels=[];
   if(!s.pendingDuel||typeof s.pendingDuel!=="object"||Array.isArray(s.pendingDuel)) s.pendingDuel=null;
+  if(!s.localDuelDraft||typeof s.localDuelDraft!=="object"||Array.isArray(s.localDuelDraft)) s.localDuelDraft=null;
   if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
   /* Account migration: anyone who already registered for the trial or
      activated a personal code already has an email + password, so they
@@ -6486,8 +6495,8 @@ function coachReply(raw){
       actions:[{label:"סיכום אחרי משחק",fn:"openGameDebrief()"}]};
   }
   if(has(["אתגר מול חבר","לאתגר חבר","אתגר חבר"])){
-    return {text:"אתה עושה אתגר קליעה, שולח קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.",
-      actions:[{label:"צור אתגר לחבר",fn:"openDuelCreate()"}]};
+    return {text:"באותו מגרש על טלפון אחד: 30 אתה, 30 הוא, מתחלפים כל 5 זריקות ורואים מי מוביל. אפשר גם לשלוח קישור לחבר מרחוק.",
+      actions:[{label:"אתגר באותו מגרש",fn:"openLocalDuelSetup()"},{label:"שלח קישור לחבר",fn:"openDuelCreate()"}]};
   }
   if(has(["מה להתאמן","אימון היום","מה לעשות היום","מה האימון","אימון שלי","כן, מה להתאמן"])){
     coachSet(coachCtx.topic,coachCtx.detail,null);
@@ -7049,7 +7058,7 @@ function duelCardHtml(){
   var st=duelStats();
   if(!isPro()){
     return '<section class="card" style="margin-top:14px"><b style="font-size:20px;font-weight:900">אתגר מול חבר</b>'+
-      '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי יוצרים אתגר קליעה ושולחים קישור לחבר. החבר יכול לקבל את האתגר גם בחינם, לעשות אותו ולשלוח תוצאה בחזרה.'+
+      '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי אפשר לשחק מול חבר באותו מגרש על טלפון אחד, 30 אתה ו-30 הוא בלי למחוק כל פעם, או לשלוח קישור לחבר שעושה אותו אתגר מרחוק.'+
       (st.total?' המאזן שלך: '+st.wins+' ניצחונות, '+st.losses+' הפסדים'+(st.ties?', '+st.ties+' תיקו':'')+'.':"")+'</p>'+
       '<button class="btn" onclick="openPaywall(\'אתגר מול חבר\')">צור אתגר במנוי</button></section>';
   }
@@ -7057,7 +7066,8 @@ function duelCardHtml(){
     '<b style="font-size:20px;font-weight:900">אתגר מול חבר</b>'+
     '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">אתה עושה אתגר קליעה, שולח קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.'+
     (st.total?' המאזן שלך: <b>'+st.wins+' ניצחונות · '+st.losses+' הפסדים'+(st.ties?' · '+st.ties+' תיקו':'')+(st.waiting?' · '+st.waiting+' מחכים לתוצאה':'')+'</b>.':"")+'</p>'+
-    '<button class="btn orange" onclick="openDuelCreate()">צור אתגר לחבר</button>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn orange" onclick="openLocalDuelSetup()">'+(store.localDuelDraft?'המשך את האתגר במגרש':'אתגר באותו מגרש')+'</button>'+
+    '<button class="btn ghost" onclick="openDuelCreate()">שלח קישור לחבר</button></div>'+
     ((store.duels||[]).length?'<div style="margin-top:14px">'+(store.duels||[]).slice().reverse().slice(0,3).map(function(d){
       var def=chalDef(d.challengeId);
       return '<div class="break-row"><span>'+esc(def?def.name:d.challengeId)+' · '+esc(d.makes)+'/'+esc(d.attempts)+'</span><b>'+
@@ -7237,6 +7247,253 @@ function declinePendingDuel(){
 }
 
 
+/* ---------- friend duel on the same court, one phone ---------- */
+var LOCAL_DUEL_CHALLENGES=["three30","ft30","mid30","mixed30","corners30","arc30","layup30"];
+var localDuelDraft={challengeId:"three30",block:5};
+var localDuel=null;
+function openLocalDuelSetup(){
+  if(!isPro()){ openPaywall("אתגר מול חבר באותו מגרש"); return; }
+  if(store.localDuelDraft&&store.localDuelDraft.players){
+    localDuel=store.localDuelDraft;
+    renderLocalDuel();
+    return;
+  }
+  var last=(store.duels||[]).slice().reverse().filter(function(d){return d.role==="local";})[0];
+  var name1=last?last.name:duelPlayerName();
+  var name2=last?last.oppName:"חבר";
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>אתגר באותו מגרש</h2></div>'+
+    '<div class="wrap"><p class="sec-sub" style="margin-top:16px">שני שחקנים, טלפון אחד. לא צריך למחוק ולא להתחיל אתגר מחדש: האפליקציה סופרת לשניכם, אומרת של מי התור ושומרת את התוצאה.</p>'+
+    '<div class="form-grid">'+
+      '<div class="field"><label for="localName1">שחקן ראשון</label><input id="localName1" type="text" maxlength="24" autocomplete="off" value="'+esc(name1)+'"></div>'+
+      '<div class="field"><label for="localName2">החבר</label><input id="localName2" type="text" maxlength="24" autocomplete="off" value="'+esc(name2)+'"></div>'+
+    '</div>'+
+    '<h2 class="sec">איזה אתגר?</h2><div class="chips" id="localDuelChallenges">'+
+    LOCAL_DUEL_CHALLENGES.map(function(id){
+      var def=chalDef(id);
+      return '<button class="chip'+(localDuelDraft.challengeId===id?" on":"")+'" onclick="pickLocalDuelChallenge(\''+id+'\')">'+esc(def.name)+'</button>';
+    }).join("")+'</div>'+
+    '<h2 class="sec">איך מתחלפים?</h2><div class="chips" id="localDuelBlocks">'+
+    [[5,"מתחלפים כל 5 זריקות"],[10,"מתחלפים כל 10 זריקות"],[30,"כל אחד עושה את כל ה-30"]].map(function(opt){
+      return '<button class="chip'+(localDuelDraft.block===opt[0]?" on":"")+'" onclick="pickLocalDuelBlock('+opt[0]+')">'+opt[1]+'</button>';
+    }).join("")+'</div>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55">מומלץ להתחלף כל 5: ככה נשארים חמים, רואים כל הזמן מי מוביל ולא מחכים 30 זריקות בצד.</p>'+
+    '<p class="q-error" id="localDuelError"></p>'+
+    '<button class="btn orange block" onclick="startLocalDuel()">מתחילים ⚔️</button></div>');
+}
+function pickLocalDuelChallenge(id){
+  localDuelDraft.challengeId=id;
+  var box=$("localDuelChallenges");
+  if(box) box.innerHTML=LOCAL_DUEL_CHALLENGES.map(function(cid){
+    var def=chalDef(cid);
+    return '<button class="chip'+(localDuelDraft.challengeId===cid?" on":"")+'" onclick="pickLocalDuelChallenge(\''+cid+'\')">'+esc(def.name)+'</button>';
+  }).join("");
+}
+function pickLocalDuelBlock(block){
+  localDuelDraft.block=block;
+  var box=$("localDuelBlocks");
+  if(box) box.innerHTML=[[5,"מתחלפים כל 5 זריקות"],[10,"מתחלפים כל 10 זריקות"],[30,"כל אחד עושה את כל ה-30"]].map(function(opt){
+    return '<button class="chip'+(localDuelDraft.block===opt[0]?" on":"")+'" onclick="pickLocalDuelBlock('+opt[0]+')">'+opt[1]+'</button>';
+  }).join("");
+}
+function newLocalDuel(name1,name2,challengeId,block,starter){
+  var def=chalDef(challengeId);
+  return {id:"local-duel-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    challengeId:challengeId,total:chalTotal(def),block:block,
+    players:[
+      {name:name1,makes:0,attempts:0,zones:{},bestStreak:0,streak:0},
+      {name:name2,makes:0,attempts:0,zones:{},bestStreak:0,streak:0}
+    ],
+    turn:starter||0,turnShots:0,zone:"top",history:[],startedAt:Date.now(),quitArm:0};
+}
+function startLocalDuel(){
+  if(!isPro()){ openPaywall("אתגר מול חבר באותו מגרש"); return; }
+  var name1=($("localName1")?$("localName1").value.trim():"")||duelPlayerName();
+  var name2=($("localName2")?$("localName2").value.trim():"")||"חבר";
+  if(name1===name2){ $("localDuelError").textContent="תנו לשני השחקנים שמות שונים, כדי לא להתבלבל בתור."; return; }
+  localDuel=newLocalDuel(name1.slice(0,24),name2.slice(0,24),localDuelDraft.challengeId,localDuelDraft.block,0);
+  saveLocalDuelDraft();
+  renderLocalDuel();
+}
+function saveLocalDuelDraft(){
+  store.localDuelDraft=localDuel;
+  save();
+}
+function localDuelCurrent(){
+  if(!localDuel) return null;
+  var def=chalDef(localDuel.challengeId);
+  var player=localDuel.players[localDuel.turn];
+  return chalPlan(def)[player.attempts]||null;
+}
+function localDuelPlayerHtml(player,index){
+  var pct=chalPct(player.makes,player.attempts);
+  return '<div class="local-duel-player'+(localDuel.turn===index?" turn":"")+'">'+
+    '<b>'+esc(player.name)+'</b><span class="score">'+player.makes+'</span>'+
+    '<span>'+player.attempts+'/'+localDuel.total+' זריקות · '+pct+'%</span>'+
+    '<div class="bar" style="margin-top:10px"><i style="width:'+Math.min(100,player.attempts/localDuel.total*100)+'%"></i></div></div>';
+}
+function renderLocalDuel(){
+  if(!localDuel) return;
+  var def=chalDef(localDuel.challengeId), cur=localDuelCurrent();
+  if(!cur){ finishLocalDuel(); return; }
+  var player=localDuel.players[localDuel.turn];
+  var other=localDuel.players[1-localDuel.turn];
+  var allowed=[];
+  def.segments.forEach(function(seg){
+    (seg.zones||[seg.zone]).forEach(function(z){ if(allowed.indexOf(z)<0) allowed.push(z); });
+  });
+  var selected=cur.pick?localDuel.zone:cur.zone;
+  var shotTitle=cur.pick?"שלשה מ"+zoneById(localDuel.zone).label.replace("שלשה ",""):cur.label;
+  var remainingInTurn=Math.min(localDuel.block-localDuel.turnShots,localDuel.total-player.attempts);
+  var lead=player.makes===other.makes?"שוויון כרגע":
+    (player.makes>other.makes?player.name+" מוביל ב-"+(player.makes-other.makes):other.name+" מוביל ב-"+(other.makes-player.makes));
+  var zones={};
+  localDuel.players.forEach(function(p){
+    Object.keys(p.zones||{}).forEach(function(z){
+      zones[z]=zones[z]||{m:0,a:0}; zones[z].m+=p.zones[z].m; zones[z].a+=p.zones[z].a;
+    });
+  });
+  openScreen('<div class="topbar"><button class="back" onclick="pauseLocalDuel()" aria-label="השהה אתגר">✕</button>'+
+    '<h2>'+esc(def.name)+'</h2><span class="tag elite">אותו מגרש</span></div>'+
+    '<div class="wrap">'+
+    '<div class="local-duel-score">'+localDuelPlayerHtml(localDuel.players[0],0)+
+      '<div class="local-duel-vs">נגד</div>'+localDuelPlayerHtml(localDuel.players[1],1)+'</div>'+
+    '<div class="local-duel-turn">התור של '+esc(player.name)+'<br>'+
+      '<span style="font-size:15px;font-weight:800">זריקה '+(player.attempts+1)+' מתוך '+localDuel.total+' · '+esc(shotTitle)+
+      (remainingInTurn>1?' · עוד '+remainingInTurn+' זריקות בתור הזה':' · זריקה אחרונה בתור הזה')+'</span></div>'+
+    '<p style="text-align:center;color:var(--muted);font-weight:900;margin:10px 0 0">'+esc(lead)+'</p>'+
+    courtHtml(zones,selected,cur.pick?"pickLocalDuelZone":null,false,allowed)+
+    '<div class="shot-btns"><button class="made" onclick="localDuelShot(true)">קלעתי</button>'+
+    '<button class="missed" onclick="localDuelShot(false)">החטאתי</button></div>'+
+    '<button class="undo" onclick="undoLocalDuelShot()">בטל זריקה אחרונה</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="pauseLocalDuel()">השהה וחזור אחר כך</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="discardLocalDuel(this)">בטל את האתגר</button>'+
+    '</div>');
+}
+function pickLocalDuelZone(zone){
+  var cur=localDuelCurrent();
+  if(cur&&cur.pick&&cur.pick.indexOf(zone)>=0){
+    localDuel.zone=zone;
+    saveLocalDuelDraft();
+    renderLocalDuel();
+  }
+}
+function localDuelShot(made){
+  if(!localDuel) return;
+  var cur=localDuelCurrent(); if(!cur) return;
+  var turn=localDuel.turn, player=localDuel.players[turn];
+  var zone=cur.pick?localDuel.zone:cur.zone;
+  player.attempts++;
+  if(made){
+    player.makes++; player.streak++;
+    player.bestStreak=Math.max(player.bestStreak,player.streak);
+  }else player.streak=0;
+  var z=player.zones[zone]=player.zones[zone]||{m:0,a:0};
+  z.a++; if(made) z.m++;
+  localDuel.history.push({player:turn,made:made,zone:zone});
+  localDuel.turnShots++;
+  if(navigator.vibrate) navigator.vibrate(made?30:10);
+  var done=localDuel.players.every(function(p){return p.attempts>=localDuel.total;});
+  if(done){
+    saveLocalDuelDraft();
+    finishLocalDuel();
+    return;
+  }
+  var other=localDuel.players[1-turn];
+  if((player.attempts>=localDuel.total||localDuel.turnShots>=localDuel.block)&&other.attempts<localDuel.total){
+    localDuel.turn=1-turn;
+    localDuel.turnShots=0;
+    toast("התור של "+localDuel.players[localDuel.turn].name);
+  }
+  saveLocalDuelDraft();
+  renderLocalDuel();
+}
+function undoLocalDuelShot(){
+  if(!localDuel||!localDuel.history.length) return;
+  var last=localDuel.history.pop();
+  var player=localDuel.players[last.player];
+  player.attempts--;
+  if(last.made) player.makes--;
+  var z=player.zones[last.zone];
+  if(z){ z.a--; if(last.made) z.m--; }
+  player.streak=0;
+  for(var i=localDuel.history.length-1;i>=0;i--){
+    var h=localDuel.history[i];
+    if(h.player!==last.player) continue;
+    if(h.made) player.streak++; else break;
+  }
+  localDuel.turn=last.player;
+  localDuel.zone=last.zone;
+  localDuel.turnShots=0;
+  for(var j=localDuel.history.length-1;j>=0;j--){
+    if(localDuel.history[j].player!==last.player) break;
+    localDuel.turnShots++;
+  }
+  saveLocalDuelDraft();
+  renderLocalDuel();
+}
+function pauseLocalDuel(){
+  if(localDuel) saveLocalDuelDraft();
+  closeScreen(); render();
+  toast("האתגר נשמר, אפשר להמשיך מאותו מקום");
+}
+function discardLocalDuel(btn){
+  if(!btn.dataset.arm){
+    btn.dataset.arm="1"; btn.textContent="בטוח? לחץ שוב לביטול האתגר";
+    setTimeout(function(){ if(btn){btn.dataset.arm="";btn.textContent="בטל את האתגר";} },3500);
+    return;
+  }
+  localDuel=null; store.localDuelDraft=null; save();
+  closeScreen(); render();
+  toast("האתגר בוטל");
+}
+function finishLocalDuel(){
+  if(!localDuel) return;
+  var def=chalDef(localDuel.challengeId);
+  var p1=localDuel.players[0], p2=localDuel.players[1];
+  var result=duelResultFor(p1.makes,p1.attempts,p2.makes,p2.attempts);
+  var rec={id:localDuel.id,role:"local",name:p1.name,oppName:p2.name,
+    challengeId:localDuel.challengeId,makes:p1.makes,attempts:p1.attempts,
+    oppMakes:p2.makes,oppAttempts:p2.attempts,result:result,createdAt:Date.now()};
+  var already=(store.duels||[]).some(function(d){return d.id===rec.id;});
+  if(!already){
+    store.duels=(store.duels||[]).concat([rec]).slice(-50);
+    store.sessions.push({id:Date.now()+"-local-duel",date:new Date().toISOString(),
+      drillId:"challenge-"+def.id,name:"אתגר מול חבר: "+def.name,cat:"shooting",kind:"shots",
+      makes:p1.makes,attempts:p1.attempts,reps:0,bestStreak:p1.bestStreak,
+      seconds:Math.max(0,Math.floor((Date.now()-localDuel.startedAt)/1000)),
+      zones:p1.zones,workoutId:null,challengeId:def.id,partial:false});
+  }
+  var finished=localDuel;
+  store.localDuelDraft=null; save(); checkMission();
+  var winner=result==="win"?p1.name:result==="loss"?p2.name:"";
+  var shareText=(result==="tie"?"תיקו":winner+" ניצח")+" באתגר "+def.name+" ב-Top Player: "+
+    p1.name+" "+p1.makes+"/"+p1.attempts+", "+p2.name+" "+p2.makes+"/"+p2.attempts;
+  openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+    '<div style="font-size:60px">'+(result==="tie"?"🤝":"🏆")+'</div>'+
+    '<h2 class="sec">'+(result==="tie"?"תיקו. חייבים רימאץ׳":esc(winner)+" ניצח")+'</h2>'+
+    '<p class="sec-sub">'+esc(def.name)+' · התוצאה נשמרה</p>'+
+    '<div class="local-duel-score">'+
+      '<div class="local-duel-player'+(result==="win"?" turn":"")+'"><b>'+esc(p1.name)+'</b><span class="score">'+p1.makes+'</span><span>'+p1.makes+"/"+p1.attempts+" · "+chalPct(p1.makes,p1.attempts)+'%</span></div>'+
+      '<div class="local-duel-vs">נגד</div>'+
+      '<div class="local-duel-player'+(result==="loss"?" turn":"")+'"><b>'+esc(p2.name)+'</b><span class="score">'+p2.makes+'</span><span>'+p2.makes+"/"+p2.attempts+" · "+chalPct(p2.makes,p2.attempts)+'%</span></div>'+
+    '</div>'+
+    '<button class="btn orange block" onclick="rematchLocalDuel()">רימאץ׳ עכשיו</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="shareDuelLink(\'https://top-player.vercel.app\',this.dataset.text)" data-text="'+esc(shareText)+'">שתף את התוצאה</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="localDuel=null;openLocalDuelSetup()">אתגר חדש</button>'+
+    '<button class="btn ghost block" style="margin-top:10px" onclick="localDuel=null;closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+  localDuel=finished;
+  if(navigator.vibrate) navigator.vibrate([40,60,40]);
+}
+function rematchLocalDuel(){
+  if(!localDuel){ openLocalDuelSetup(); return; }
+  var old=localDuel;
+  localDuel=newLocalDuel(old.players[0].name,old.players[1].name,old.challengeId,old.block,1);
+  saveLocalDuelDraft();
+  renderLocalDuel();
+  toast("רימאץ׳. הפעם "+localDuel.players[1].name+" מתחיל");
+}
+
+
 /* ---------- premium tools (pro / active trial only) ---------- */
 function premiumToolsHtml(){
   if(!isPro()){
@@ -7270,8 +7527,9 @@ function premiumToolsHtml(){
   '<div class="tool-actions"><button class="btn" onclick="openGamePrep()">בחר מטרה למשחק</button>'+
   '<button class="btn ghost" onclick="openGameDebrief()">סיכום אחרי משחק</button></div></section>'+
   '<section class="card premium-tool"><h3>אתגר מול חבר</h3>'+
-  '<p>עושים אתגר קליעה, שולחים קישור לחבר, והוא עושה בדיוק אותו אתגר. מי שקולע יותר מנצח.</p>'+
-  '<div class="tool-actions"><button class="btn orange" onclick="openDuelCreate()">צור אתגר לחבר</button></div></section>'+
+  '<p>באותו מגרש על טלפון אחד, 30 אתה ו-30 הוא בלי למחוק כל פעם, או בקישור לחבר מרחוק.</p>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="openLocalDuelSetup()">אתגר באותו מגרש</button>'+
+  '<button class="btn ghost" onclick="openDuelCreate()">שלח קישור לחבר</button></div></section>'+
 
   '<section class="card premium-tool"><h3>כרטיס שיתוף התקדמות</h3>'+
   '<p>תמונה אנכית לסטורי עם הנתונים האמיתיים שלך: אחוזי קליעה, רצף ימים וגרף נקודות במשחקים. '+
