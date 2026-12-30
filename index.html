@@ -512,6 +512,18 @@ details.more-fields[open]>summary::after{content:" ▴"}
 .share-preview{width:100%;max-width:360px;aspect-ratio:9/16;display:block;margin:0 auto 14px;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
 .tool-actions{display:flex;gap:10px;flex-wrap:wrap}
 .tool-actions .btn{flex:1;min-width:140px}
+.weekly-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.weekly-stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.weekly-stat span{display:block;color:var(--muted);font-weight:800}
+.weekly-stat b{display:block;color:var(--navy);font-size:26px;margin:5px 0}
+.weekly-stat small{color:var(--muted);font-weight:700}
+.player-card-preview{width:100%;max-width:360px;aspect-ratio:4/5;display:block;margin:0 auto 14px;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--navy)}
+.home-plan-row{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.home-plan-row:last-child{border-bottom:0}
+.home-plan-row small{display:block;color:var(--muted);font-weight:600;line-height:1.5;margin-top:3px}
+.home-timer{font-size:82px;font-weight:900;color:var(--navy);line-height:1.05;font-family:Archivo,Heebo,sans-serif}
+.home-progress{max-width:560px;margin:14px auto 0}
+@media(max-width:560px){.weekly-grid{grid-template-columns:1fr}.home-timer{font-size:68px}}
 .reminder-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .reminder-row input[type=time]{font:inherit;font-weight:900;color:var(--navy);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:#fff}
 .switch-line{display:flex;gap:10px;align-items:center;font-weight:900;color:var(--navy);cursor:pointer}
@@ -2194,6 +2206,7 @@ function ensureStoreShape(s){
   if(!s.gamePrep||typeof s.gamePrep!=="object"||Array.isArray(s.gamePrep)) s.gamePrep=null;
   if(!Array.isArray(s.gameDebriefs)) s.gameDebriefs=[];
   if(!Array.isArray(s.duels)) s.duels=[];
+  if(!Array.isArray(s.homeWorkouts)) s.homeWorkouts=[];
   if(!s.pendingDuel||typeof s.pendingDuel!=="object"||Array.isArray(s.pendingDuel)) s.pendingDuel=null;
   if(!s.localDuelDraft||typeof s.localDuelDraft!=="object"||Array.isArray(s.localDuelDraft)) s.localDuelDraft=null;
   if(!s.hoopBox||typeof s.hoopBox!=="object") s.hoopBox={x:0.36,y:0.16,w:0.28,h:0.16};
@@ -2479,7 +2492,7 @@ function accessBannerHtml(){
 function lockedHomeHtml(){
   var a=accessState();
   return '<section class="big-card" style="margin-top:14px"><h3>'+(a.expiredTrial?"מה שננעל כשהניסיון נגמר":"מה מחכה במנוי")+'</h3>'+
-    '<p>התוכנית האישית והשבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI שזוכר שיחות, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה מסרטון וקליעה עם אחוזים בלי הגבלה — '+
+    '<p>התוכנית האישית והשבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, האתגר היומי והרצף, מעקב המשחקים עם גרף הנקודות, המאמן AI שזוכר שיחות, דוח שבועי אוטומטי, כרטיס שחקן לשיתוף, אימון בית בלי סל, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה מסרטון וקליעה עם אחוזים בלי הגבלה — '+
     (a.expiredTrial
       ? 'כולם נעולים עכשיו. ההתקדמות שלך נשמרה במכשיר ותחזור מיד עם מנוי; בלי מנוי נשארים רק 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע ו־2 אתגרים בשבוע.'
       : 'הכול נפתח במנוי, או ב־5 ימי ניסיון חינם שמפעילים מהחשבון המחובר שלך ועם הבטחה לעשות מנוי אחר כך אם זה יעזור. בגרסה החינמית הם סגורים.')+'</p>'+
@@ -2499,7 +2512,7 @@ function viewLockedTab(t){
     '<li><span class="yes">✓</span> בחינם: 10 תרגילים, קליעה עם אחוזים 3 פעמים בשבוע, 2 אתגרי קליעה בשבוע</li>'+
     '<li><span class="no">✕</span> בחינם אין מעקב משחקים ואין מאמן AI</li>'+
     '<li><span class="yes">✓</span> במנוי: כל 60 התרגילים, תוכנית אישית ושבועית, אתגר יומי, מעקב משחקים ומאמן AI</li>'+
-    '<li><span class="yes">✓</span> במנוי בלבד: האימון הבא שלי, לפני ואחרי משחק, יצירת אתגר מול חבר, כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת, חיזוקים למניעת פציעות ומבחן התקדמות חודשי</li>'+
+    '<li><span class="yes">✓</span> במנוי בלבד: האימון הבא שלי, לפני ואחרי משחק, יצירת אתגר מול חבר, דוח שבועי אוטומטי, כרטיס שחקן לשיתוף, אימון בית בלי סל, כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת, חיזוקים למניעת פציעות ומבחן התקדמות חודשי</li>'+
     '</ul></div></div>';
 }
 /* 5-day trial: not one click. Email + password + a pledge to subscribe
@@ -2688,7 +2701,7 @@ function openPaywall(feature){
   openScreen('<div class="topbar"><button class="back" onclick="closeScreen()" aria-label="חזרה">›</button><h2>המנוי של Top Player</h2></div>'+
   '<div class="wrap">'+
     '<h2 class="sec" style="margin-top:18px">'+(feature?esc(feature)+" — במנוי":"כל הכלים. בלי הגבלות.")+'</h2>'+
-    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, אתגר יומי, מעקב משחקים, המאמן AI שזוכר, כרטיס שיתוף, תזכורת אימון וניתוח זריקה מסרטון.</p>'+
+    '<p class="sec-sub">60 תרגילים, תוכנית אישית ושבועית, האימון הבא שלי, לפני ואחרי משחק, אתגר מול חבר, אתגר יומי, מעקב משחקים, המאמן AI שזוכר, דוח שבועי אוטומטי, כרטיס שחקן לשיתוף, אימון בית בלי סל, כרטיס שיתוף התקדמות, תזכורת אימון וניתוח זריקה מסרטון.</p>'+
     status+
     '<div class="price-grid">'+
       '<div class="price-card"><h3>חודשי</h3><div class="price">30 ₪<small> / חודש</small></div>'+
@@ -2705,7 +2718,8 @@ function openPaywall(feature){
       '<li><span class="yes">✓</span> מנוי: כל 60 התרגילים, קליעה עם אחוזים בלי הגבלה, תוכנית אישית ושבועית ואתגר יומי</li>'+
       '<li><span class="yes">✓</span> מנוי: מעקב משחקים עם גרף נקודות והמאמן AI שזוכר שיחות</li>'+
       '<li><span class="yes">✓</span> מנוי: האימון הבא שלי, לפני ואחרי משחק ויצירת אתגר מול חבר</li>'+
-      '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת קליעות, חיזוקים למניעת פציעות בתוכנית ומבחן התקדמות חודשי</li>'+
+      '<li><span class="yes">✓</span> מנוי בלבד: דוח שבועי אוטומטי, כרטיס שחקן לשיתוף ואימון בית בלי סל של 15 או 30 דקות</li>'+
+      '<li><span class="yes">✓</span> מנוי בלבד: כרטיס שיתוף התקדמות, תזכורת אימון, ניתוח זריקה, מצלמת סל שסופרת קליעות, חיזוקים למניעת פציעות בתוכנית ומבחן התקדמות חודשי</li>'+
     '</ul></div>'+
     '<h2 class="sec">איך מקבלים מנוי</h2><div class="card">'+
       '<a class="ig-pay" href="https://ig.me/m/top_player267?text='+encodeURIComponent(payMsgText())+'" target="_blank" rel="noopener noreferrer" onclick="copyPayMsg()" aria-label="לתשלום פנו באינסטגרם top_player267">'+
@@ -2749,7 +2763,7 @@ function metrics(){
   var m={sessions:store.sessions.length,totalShots:0,totalMakes:0,bestStreak:0,
     rightHandSessions:0,hesitationSessions:0,defenseSessions:0,workouts:0,ftMakes:0,threeMakes:0,
     maxDayMakes:0,dayStreak:0,gamesLogged:(store.games||[]).length,gamePoints:0,bestGamePoints:0};
-  var byDay={}, workoutDays={};
+  var byDay={}, workoutDays={}, activeDays={};
   store.sessions.forEach(function(s){
     m.totalShots+=s.attempts||0; m.totalMakes+=s.makes||0;
     m.bestStreak=Math.max(m.bestStreak,s.bestStreak||0);
@@ -2759,6 +2773,7 @@ function metrics(){
     if(s.drillId && s.drillId.indexOf("hesitation")===0) m.hesitationSessions++;
     if(s.cat==="defense") m.defenseSessions++;
     if(s.workoutId) workoutDays[s.workoutId+"|"+todayKey(new Date(s.date))]=1;
+    activeDays[todayKey(new Date(s.date))]=1;
     byDay[todayKey(new Date(s.date))]=(byDay[todayKey(new Date(s.date))]||0)+(s.makes||0);
     if(s.zones) Object.keys(s.zones).forEach(function(zid){
       var z=zoneById(zid);
@@ -2773,8 +2788,8 @@ function metrics(){
   });
   Object.keys(byDay).forEach(function(k){ m.maxDayMakes=Math.max(m.maxDayMakes,byDay[k]); });
   var streak=0, d=new Date();
-  if(!byDay[todayKey(d)]) d.setDate(d.getDate()-1);
-  while(byDay[todayKey(d)]){ streak++; d.setDate(d.getDate()-1); }
+  if(!activeDays[todayKey(d)]) d.setDate(d.getDate()-1);
+  while(activeDays[todayKey(d)]){ streak++; d.setDate(d.getDate()-1); }
   m.dayStreak=streak;
   m.byDay=byDay;
   var ds=dailyStats();
@@ -3865,7 +3880,7 @@ function render(){
   else if(tab==="workouts") $("app").innerHTML=isPro()?viewWorkouts():viewLockedTab("workouts");
   else if(tab==="shooting"){ $("app").innerHTML=viewShooting(); if(shootingMode==="free") startFreeTimer(); }
   else if(tab==="games") $("app").innerHTML=isPro()?viewGames():viewLockedTab("games");
-  else if(tab==="progress"){ $("app").innerHTML=viewProgress(); drawProgressCard(); }
+  else if(tab==="progress"){ $("app").innerHTML=viewProgress(); drawProgressCard(); drawPlayerCard(); }
   else if(tab==="coach"){ if(isPro()){ $("app").innerHTML=viewCoach(); scrollChat(); } else $("app").innerHTML=viewLockedTab("coach"); }
 }
 
@@ -3953,6 +3968,7 @@ function viewHome(){
     nextWorkoutCardHtml()+
     (isPro()?gamePrepCardHtml():"")+
     duelCardHtml()+
+    newPremiumHomeCardHtml()+
     '<div class="card mission" style="margin-top:14px"><div style="flex:1"><b style="font-size:18px">משימת היום</b>'+
       '<div style="color:var(--muted);font-weight:600;margin:2px 0 10px">'+esc(mp.mission.label)+' · '+mp.value+'/'+mp.mission.target+'</div>'+
       '<div class="bar"><i style="width:'+misPct+'%"></i></div></div>'+
@@ -4817,7 +4833,7 @@ function openDrill(id){
 
 /* ---------- overlay ---------- */
 function openScreen(html){ stopDrillAnim(); var s=$("screen"); s.innerHTML=html; s.classList.add("open"); s.scrollTop=0; }
-function closeScreen(){ stopDrillAnim(); stopCam(); stopSessionTimer(); releaseWake(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
+function closeScreen(){ stopDrillAnim(); stopCam(); stopSessionTimer(); if(typeof stopHomeTimer==="function") stopHomeTimer(); releaseWake(); $("screen").classList.remove("open"); $("screen").innerHTML=""; }
 
 /* ---------- session player ---------- */
 var sess=null, sessTimer=null;
@@ -7494,6 +7510,497 @@ function rematchLocalDuel(){
 }
 
 
+
+/* ---------- premium: weekly report, player card, home workout ---------- */
+function tpTime(v){
+  if(typeof v==="number") return v;
+  var s=String(v||"");
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) s+="T12:00:00";
+  var t=Date.parse(s);
+  return isNaN(t)?0:t;
+}
+function tpPct(m,a){ return a?Math.round(m/a*100):null; }
+function tpAvg(n){ return n==null?"עוד אין נתון":(Math.round(n*10)/10).toString().replace(/\.0$/,""); }
+function weeklyPeriodStats(start,end){
+  var sessions=(store.sessions||[]).filter(function(s){
+    var t=tpTime(s.date); return t>=start&&t<end;
+  });
+  var workoutKeys={};
+  sessions.forEach(function(s){
+    workoutKeys[s.workoutId?(s.workoutId+"|"+todayKey(new Date(tpTime(s.date)))):("s|"+(s.id||s.date))]=1;
+  });
+  var shots=0,makes=0;
+  sessions.forEach(function(s){ shots+=+s.attempts||0; makes+=+s.makes||0; });
+  var bestPool=sessions.filter(function(s){return s.challengeId&&(+s.attempts||0)>=10;});
+  if(!bestPool.length) bestPool=sessions.filter(function(s){return (+s.attempts||0)>=10;});
+  var best=bestPool.slice().sort(function(x,y){
+    var px=(+x.makes||0)/(+x.attempts||1), py=(+y.makes||0)/(+y.attempts||1);
+    return py-px||(+y.makes||0)-(+x.makes||0);
+  })[0]||null;
+  var games=(store.games||[]).filter(function(g){
+    var t=tpTime(g.date); return t>=start&&t<end;
+  });
+  var gamePoints=games.reduce(function(a,g){return a+(+g.points||0);},0);
+  var duels=(store.duels||[]).filter(function(d){
+    var t=tpTime(d.createdAt||d.date); return t>=start&&t<end;
+  });
+  return {
+    sessions:sessions.length,
+    workouts:Object.keys(workoutKeys).length,
+    homeWorkouts:sessions.filter(function(s){return s.drillId==="home-no-hoop";}).length,
+    shots:shots,makes:makes,pct:tpPct(makes,shots),
+    best:best?{name:best.name||"אתגר קליעה",makes:+best.makes||0,attempts:+best.attempts||0,
+      pct:tpPct(+best.makes||0,+best.attempts||0)}:null,
+    games:games.length,gameAvg:games.length?gamePoints/games.length:null,
+    duels:duels.length,duelWins:duels.filter(function(d){return d.result==="win";}).length
+  };
+}
+function weeklyFocusText(){
+  var debrief=(store.gameDebriefs||[]).slice().reverse().filter(function(d){
+    return Date.now()-tpTime(d.createdAt)<14*86400000&&d.improve;
+  })[0];
+  if(debrief) return "מהסיכום אחרי המשחק האחרון: "+debrief.improve+". זה המיקוד לשבוע הקרוב, לא עשרה דברים בבת אחת.";
+  var saved=store.coachMemoryByUser&&store.coachMemoryByUser[coachMemoryKey()];
+  var topic=saved&&saved.ctx&&saved.ctx.topic;
+  var topicText={threes:"השלשות",confidence:"ביטחון והחלטה מהירה במשחק",right:"יד ימין",
+    handles:"שליטה בכדור תחת לחץ",moves:"מהלכים מול שומר",hesitation:"הטעיית היסוס והחלטה מיד",
+    shooting:"קליעה",finishing:"סיומים בצבע",defense:"הגנה ורגליים",athletic:"כוח ומהירות"}[topic];
+  if(topicText) return "מהשיחה האחרונה עם המאמן: "+topicText+". זה המיקוד לשבוע הקרוב.";
+  var zones={};
+  (store.sessions||[]).forEach(function(s){
+    if(!s.zones) return;
+    Object.keys(s.zones).forEach(function(zid){
+      var z=zones[zid]=zones[zid]||{m:0,a:0};
+      z.m+=+s.zones[zid].m||0; z.a+=+s.zones[zid].a||0;
+    });
+  });
+  var weak=Object.keys(zones).filter(function(zid){return zones[zid].a>=20;})
+    .sort(function(x,y){return zones[x].m/zones[x].a-zones[y].m/zones[y].a;})[0];
+  if(weak) return "האזור החלש ביותר בנתונים שלך הוא "+zoneById(weak).label+
+    " ("+zones[weak].m+"/"+zones[weak].a+", "+tpPct(zones[weak].m,zones[weak].a)+
+    "%). השבוע נותנים לו יותר זריקות, לא פחות.";
+  var a=store.answers||{};
+  if(a.weakHand&&a.weakHand!=="שתיהן חזקות")
+    return "לפי השאלון, יד "+a.weakHand+" היא היד החלשה. השבוע כל אימון מתחיל ממנה.";
+  if(hardestText(a)) return "לפי השאלון, קשה לך: "+hardestText(a)+". זה המיקוד לשבוע הקרוב.";
+  return "עוד אין מספיק נתונים כדי לבחור מיקוד בביטחון. השבוע המטרה פשוטה: לסיים 3 אימונים ולרשום את הזריקות, ואז הדוח יידע להגיד יותר.";
+}
+function weeklyReportData(nowMs){
+  var now=nowMs||Date.now(), week=7*86400000;
+  var cur=weeklyPeriodStats(now-week,now+1);
+  var prev=weeklyPeriodStats(now-2*week,now-week);
+  var improvement="";
+  if(cur.shots>=30&&prev.shots>=30&&cur.pct>prev.pct)
+    improvement="אחוזי הקליעה עלו מ־"+prev.pct+"% ל־"+cur.pct+"% ("+cur.makes+"/"+cur.shots+" השבוע מול "+prev.makes+"/"+prev.shots+" בשבוע הקודם).";
+  else if(cur.workouts>prev.workouts&&cur.workouts>=2)
+    improvement="התאמנת יותר: "+cur.workouts+" אימונים בשבוע האחרון מול "+prev.workouts+" בשבוע הקודם.";
+  else if(cur.games>=2&&prev.games>=2&&cur.gameAvg>prev.gameAvg)
+    improvement="ממוצע הנקודות במשחקים עלה מ־"+tpAvg(prev.gameAvg)+" ל־"+tpAvg(cur.gameAvg)+".";
+  else if(cur.shots>=30&&prev.shots>=30)
+    improvement="אין עדיין שיפור ברור באחוזים: "+cur.pct+"% השבוע מול "+prev.pct+"% בשבוע הקודם. זה לא אומר שלא התקדמת, זה אומר שהמספרים עוד לא מראים את זה.";
+  else
+    improvement="המדגם עוד קטן מכדי להגיד בביטחון מה השתפר. צריך עוד אימונים וזריקות רשומות, ואז ההשוואה תהיה אמיתית.";
+  var m=metrics();
+  return {cur:cur,prev:prev,improvement:improvement,focus:weeklyFocusText(),
+    streak:m.dayStreak,dailyStreak:m.dailyStreak,
+    smallSample:cur.shots<30||prev.shots<30};
+}
+function weeklyReportText(){
+  var r=weeklyReportData(), c=r.cur, p=r.prev;
+  var lines=["הדוח השבועי שלי ב־Top Player",
+    "אימונים: "+c.workouts+" (שבוע קודם: "+p.workouts+")",
+    "זריקות: "+(c.shots?c.makes+"/"+c.shots+" · "+c.pct+"%":"עוד אין זריקות רשומות")+
+      (p.shots?" (שבוע קודם: "+p.makes+"/"+p.shots+" · "+p.pct+"%)":""),
+    "רצף: "+r.streak+" ימים",
+    c.best?("הכי טוב השבוע: "+c.best.name+" · "+c.best.makes+"/"+c.best.attempts+" ("+c.best.pct+"%)"):"הכי טוב השבוע: עוד אין אתגר עם מספיק זריקות",
+    c.games?("משחקים: "+c.games+" · ממוצע "+tpAvg(c.gameAvg)+" נקודות"):"משחקים: עוד לא נרשם משחק השבוע",
+    "מה השתפר: "+r.improvement,
+    "מיקוד לשבוע הבא: "+r.focus,
+    "top-player.vercel.app"];
+  return lines.join("\n");
+}
+function weeklyStatHtml(label,cur,prev){
+  return '<div class="weekly-stat"><span>'+esc(label)+'</span><b>'+esc(cur)+'</b>'+
+    '<small>שבוע קודם: '+esc(prev)+'</small></div>';
+}
+function openWeeklyReport(){
+  if(!isPro()){ openPaywall("דוח שבועי אוטומטי"); return; }
+  var r=weeklyReportData(), c=r.cur, p=r.prev;
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button><h2>הדוח השבועי שלי</h2></div>'+
+  '<div class="wrap"><p class="sec-sub" style="margin-top:16px">7 הימים האחרונים מול 7 הימים שלפניהם, רק מהנתונים ששמרת באפליקציה. בלי מספרים מומצאים.</p>'+
+  (r.smallSample?'<div class="callout" style="margin-bottom:14px">המדגם עוד קטן, אז קוראים את ההשוואה בזהירות. עוד אימונים וזריקות רשומות יהפכו את הדוח למדויק יותר.</div>':"")+
+  '<div class="weekly-grid">'+
+    weeklyStatHtml("אימונים",c.workouts,p.workouts)+
+    weeklyStatHtml("זריקות",c.shots?c.makes+"/"+c.shots+" · "+c.pct+"%":"עוד אין נתון",
+      p.shots?p.makes+"/"+p.shots+" · "+p.pct+"%":"עוד אין נתון")+
+    weeklyStatHtml("משחקים",c.games?c.games+" · ממוצע "+tpAvg(c.gameAvg):"עוד אין נתון",
+      p.games?p.games+" · ממוצע "+tpAvg(p.gameAvg):"עוד אין נתון")+
+    weeklyStatHtml("אתגרים מול חבר",c.duels?c.duelWins+" ניצחונות מ־"+c.duels:"עוד אין נתון",
+      p.duels?p.duelWins+" ניצחונות מ־"+p.duels:"עוד אין נתון")+
+  '</div>'+
+  '<div class="card" style="margin-top:14px"><b style="font-size:19px">רצף נוכחי: '+r.streak+' ימים</b>'+
+  '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 0">רצף האתגר היומי: '+r.dailyStreak+' ימים'+
+  (c.homeWorkouts?' · אימוני בית בלי סל השבוע: '+c.homeWorkouts:"")+'</p></div>'+
+  '<div class="card" style="margin-top:14px"><b style="font-size:19px">הכי טוב השבוע</b>'+
+  '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 0">'+
+  (c.best?esc(c.best.name)+" · "+c.best.makes+"/"+c.best.attempts+" ("+c.best.pct+"%)"
+        :"עוד אין אתגר או אימון קליעה עם לפחות 10 זריקות השבוע.")+'</p></div>'+
+  '<div class="callout blue" style="margin-top:14px"><b>מה השתפר?</b><br>'+esc(r.improvement)+'</div>'+
+  '<div class="callout" style="margin-top:14px"><b>המיקוד לשבוע הבא</b><br>'+esc(r.focus)+'</div>'+
+  '<div class="tool-actions" style="margin-top:16px">'+
+  '<button class="btn orange" onclick="copyWeeklyReport()">העתק את הדוח</button>'+
+  '<button class="btn ghost" onclick="shareWeeklyReport()">שתף את הדוח</button></div>'+
+  '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'progress\')">לכל כלי המנוי</button></div>');
+}
+function copyWeeklyReport(){
+  if(!isPro()){ openPaywall("דוח שבועי אוטומטי"); return; }
+  var text=weeklyReportText();
+  function done(){ toast("הדוח הועתק. אפשר להדביק אותו בכל מקום"); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){ fallbackCopyText(text); done(); });
+  }else{ fallbackCopyText(text); done(); }
+}
+function fallbackCopyText(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  ta.remove();
+}
+function shareWeeklyReport(){
+  if(!isPro()){ openPaywall("דוח שבועי אוטומטי"); return; }
+  var text=weeklyReportText();
+  if(navigator.share){
+    navigator.share({title:"הדוח השבועי שלי ב־Top Player",text:text}).catch(function(){});
+  }else copyWeeklyReport();
+}
+function playerCardData(){
+  var a=store.answers||{}, access=accessState(), m=metrics();
+  var bestPool=(store.sessions||[]).filter(function(s){return s.challengeId&&!s.partial&&(+s.attempts||0)>=15;});
+  var best=bestPool.slice().sort(function(x,y){
+    return ((+y.makes||0)/(+y.attempts||1))-((+x.makes||0)/(+x.attempts||1))||
+      (+y.makes||0)-(+x.makes||0);
+  })[0]||null;
+  var games=store.games||[];
+  var gameAvg=games.length?games.reduce(function(s,g){return s+(+g.points||0);},0)/games.length:null;
+  return {
+    name:access.name||a.name||"שחקן Top Player",
+    position:a.position||"",
+    age:ageNumber(a),
+    pct:m.totalShots?Math.round(m.totalMakes/m.totalShots*100):null,
+    shots:m.totalShots,makes:m.totalMakes,
+    streak:m.dayStreak,sessions:m.sessions,
+    best:best?{name:best.name||"אתגר קליעה",makes:+best.makes||0,attempts:+best.attempts||0,
+      pct:tpPct(+best.makes||0,+best.attempts||0)}:null,
+    games:games.length,gameAvg:gameAvg,bestGame:m.bestGamePoints||0
+  };
+}
+function drawPlayerCard(){
+  var cv=$("playerCard"); if(!cv||!isPro()) return;
+  var x=cv.getContext("2d"), W=1080,H=1350,d=playerCardData();
+  try{ x.direction="rtl"; x.lang="he"; }catch(e){}
+  var grad=x.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,"#13265e"); grad.addColorStop(0.62,"#1d3a86"); grad.addColorStop(1,"#ff5a00");
+  x.fillStyle=grad; x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,0.08)";
+  x.beginPath(); x.arc(930,150,300,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(80,1220,260,0,Math.PI*2); x.fill();
+  x.strokeStyle="rgba(255,255,255,0.35)"; x.lineWidth=5;
+  x.beginPath(); x.arc(W/2,430,215,0,Math.PI*2); x.stroke();
+  x.beginPath(); x.moveTo(70,430); x.lineTo(W-70,430); x.stroke();
+  x.textAlign="center";
+  var logo=document.querySelector(".logo");
+  if(logo&&logo.complete&&logo.naturalWidth){
+    try{ x.save(); roundRectPath(x,W/2-95,62,190,190,42); x.clip();
+      x.drawImage(logo,W/2-95,62,190,190); x.restore(); }catch(e){}
+  }else{
+    x.fillStyle="#ff5a00"; roundRectPath(x,W/2-95,62,190,190,42); x.fill();
+    x.fillStyle="#ffffff"; x.font="900 88px Archivo, Heebo, sans-serif";
+    x.fillText("TP",W/2,188);
+  }
+  x.fillStyle="#ffffff"; x.font="900 58px Archivo, Heebo, sans-serif";
+  x.fillText("TOP PLAYER",W/2,330);
+  var name=String(d.name||"שחקן Top Player");
+  var size=92;
+  x.font="900 "+size+"px Heebo, sans-serif";
+  while(x.measureText(name).width>W-150&&size>44){
+    size-=6; x.font="900 "+size+"px Heebo, sans-serif";
+  }
+  x.fillText(name,W/2,470);
+  var sub=[d.position,d.age?("גיל "+d.age):""].filter(Boolean).join(" · ");
+  x.fillStyle="#ffd2b8"; x.font="800 44px Heebo, sans-serif";
+  x.fillText(sub||"עמדה וגיל יופיעו אחרי השאלון",W/2,540);
+  function stat(cx,cy,big,label){
+    x.fillStyle="rgba(255,255,255,0.96)";
+    roundRectPath(x,cx-215,cy-105,430,210,34); x.fill();
+    x.fillStyle="#13265e";
+    var fs=76; x.font="900 "+fs+"px Archivo, Heebo, sans-serif";
+    while(x.measureText(big).width>390&&fs>38){ fs-=6; x.font="900 "+fs+"px Archivo, Heebo, sans-serif"; }
+    x.fillText(big,cx,cy+12);
+    x.fillStyle="#5f6d8a"; x.font="800 36px Heebo, sans-serif";
+    x.fillText(label,cx,cy+68);
+  }
+  stat(285,720,d.pct===null?"עוד אין נתון":d.pct+"%","אחוזי קליעה");
+  stat(795,720,String(d.streak),"ימים ברצף");
+  stat(285,970,String(d.sessions),"אימונים");
+  stat(795,970,d.games?tpAvg(d.gameAvg):"עוד אין נתון","ממוצע נקודות");
+  x.fillStyle="#ffffff"; x.font="800 40px Heebo, sans-serif";
+  var bestText=d.best?("האתגר הכי טוב: "+d.best.makes+"/"+d.best.attempts+" ("+d.best.pct+"%)")
+    :"האתגר הכי טוב יופיע אחרי אתגר קליעה";
+  x.fillText(bestText,W/2,1165);
+  x.fillStyle="#ffd2b8"; x.font="700 34px Heebo, sans-serif";
+  x.fillText(d.games?("שיא משחק: "+d.bestGame+" נקודות · "+d.games+" משחקים במעקב")
+    :"בלי דירוג מומצא. רק נתונים אמיתיים שלך",W/2,1235);
+  x.fillStyle="#ffffff"; x.font="900 44px Archivo, Heebo, sans-serif";
+  x.fillText("top-player.vercel.app",W/2,1310);
+}
+function playerCardBlob(cb){
+  if(!isPro()){ openPaywall("כרטיס שחקן לשיתוף"); return; }
+  drawPlayerCard();
+  var cv=$("playerCard");
+  if(!cv){ toast("פתח את לשונית ההתקדמות ונסה שוב"); return; }
+  cv.toBlob(function(blob){
+    if(blob) cb(blob); else toast("לא הצלחנו ליצור את הכרטיס");
+  },"image/png");
+}
+function downloadPlayerCard(){
+  playerCardBlob(function(blob){
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="top-player-card.png"; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    toast("כרטיס השחקן ירד כתמונה");
+  });
+}
+function sharePlayerCard(){
+  playerCardBlob(function(blob){
+    var file=new File([blob],"top-player-card.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"כרטיס השחקן שלי ב־Top Player",
+        text:"top-player.vercel.app"}).catch(function(){});
+    }else downloadPlayerCard();
+  });
+}
+function homeWorkoutPlan(minutes,answers){
+  var a=answers||store.answers||{};
+  var pain=Array.isArray(a.pain)?a.pain.slice():(a.pain?[a.pain]:[]);
+  var note=String(a.note||"");
+  if(/קרסול/.test(note)&&pain.indexOf("קרסול")<0) pain.push("קרסול");
+  if(/ברך/.test(note)&&pain.indexOf("ברך")<0) pain.push("ברך");
+  var legPain=pain.indexOf("קרסול")>=0||pain.indexOf("ברך")>=0;
+  var age=ageNumber(a);
+  var weak=a.weakHand==="ימין"||a.weakHand==="שמאל"?a.weakHand:"";
+  var weakName=weak?("שליטה ביד "+weak+" החלשה"):"שליטה בשתי הידיים";
+  var strengthDesc=age!==null&&age<=12
+    ?"סקוואט לכיסא, שכיבות סמיכה על קיר או שולחן וגשר ישבן, בקצב רגוע וטכניקה נקייה. עומס קל לגיל שלך."
+    :age!==null&&age>=16
+    ?"סקוואט בולגרי, שכיבות סמיכה עם עצירה וגשר רגל אחת. טכניקה נקייה לפני מהירות."
+    :"סקוואט, שכיבות סמיכה וגשר ישבן. חזרות נקיות, בלי למהר.";
+  if(legPain) strengthDesc+=" בלי קפיצות ובלי עומס חד על הקרסול או הברך.";
+  var warmup={name:"חימום",type:"חימום",desc:legPain
+    ?"הליכה מהירה במקום או סביב החדר, סיבובי מפרקים, לאנג׳ים קצרים ורדודים ועליות עקב אטיות. בלי ריצה ובלי קפיצות."
+    :"ריצה קלה במקום, סיבובי מפרקים, לאנג׳ים קלים, הנפות רגליים וקפיצות קלות עם נחיתה רכה."};
+  var weakBlock={name:weakName,type:"כדרור",desc:weak
+    ?"כדרור נמוך וצמוד ביד "+weak+", מבט למעלה. כל 30 שניות מחליפים: לפני הגוף, בצד הגוף, וקרוס קצר וחזרה. אם הכדור בורח, מאטים ומחזירים שליטה."
+    :"כדרור נמוך בשתי הידיים, מבט למעלה. כל 30 שניות מחליפים יד וכיוון, בלי להסתכל על הכדור."};
+  var footwork={name:legPain?"רגליים ויציבות בלי קפיצות":"עבודת רגליים",type:"רגליים",desc:legPain
+    ?"צעדי הגנה אטיים לצדדים, עצירה מאוזנת, עמידה על רגל אחת ועליות עקב. בלי לקפוץ ובלי כאב."
+    :"צעדי הגנה לצדדים, עצירה מאוזנת, פיבוט מהיר וקפיצות קלות במקום. נחיתה שקטה על כריות כף הרגל."};
+  var coordination={name:"קואורדינציה",type:"קואורדינציה",
+    desc:"כדרור עם צעד קדימה ואחורה, הטעיית היסוס בלי כדור ואז עם כדור, והחלטה מיד: קרוס, סטפ־בק בלי קליעה, או המשך לאותו צד. בלי לעצור באמצע."};
+  var strength={name:"כוח משקל גוף",type:"כוח",desc:strengthDesc};
+  var rest={name:"מנוחה ושתייה",type:"מנוחה",desc:"נשימות עמוקות, מים, וניעור ידיים ורגליים. לא יושבים, נשארים חמים."};
+  var cooldown={name:"סיום ונשימות",type:"סיום",
+    desc:"כדרור אטי ומבוקר, מתיחות עדינות לרגליים ולכתפיים, ונשימות עמוקות. אם משהו כואב, עוצרים ומדברים עם מבוגר או רופא."};
+  var plan;
+  if(+minutes===30){
+    plan=[
+      Object.assign({},warmup,{seconds:240}),
+      Object.assign({},weakBlock,{seconds:300}),
+      Object.assign({},rest,{seconds:60}),
+      Object.assign({},footwork,{seconds:240}),
+      Object.assign({},coordination,{seconds:180}),
+      Object.assign({},strength,{seconds:360}),
+      Object.assign({},rest,{seconds:60}),
+      {name:weak?("סיום ביד "+weak):"סיום שליטה",type:"כדרור",seconds:180,
+       desc:weak?"סבב אחרון ביד "+weak+": כדרור נמוך, קרוס קצר, עצירה מאוזנת ומבט למעלה. איכות לפני מהירות."
+                :"סבב אחרון בשתי הידיים: כדרור נמוך, קרוס, עצירה מאוזנת ומבט למעלה."},
+      Object.assign({},cooldown,{seconds:180})
+    ];
+  }else{
+    plan=[
+      Object.assign({},warmup,{seconds:120}),
+      Object.assign({},weakBlock,{seconds:180}),
+      Object.assign({},rest,{seconds:30}),
+      Object.assign({},footwork,{seconds:150}),
+      Object.assign({},coordination,{seconds:120}),
+      Object.assign({},strength,{seconds:180}),
+      Object.assign({},cooldown,{seconds:120})
+    ];
+  }
+  return {minutes:+minutes===30?30:15,segments:plan,
+    totalSeconds:plan.reduce(function(s,x){return s+x.seconds;},0),
+    legPain:legPain,weakHand:weak,age:age};
+}
+var homeRun=null;
+function homePlanPreviewHtml(minutes){
+  var plan=homeWorkoutPlan(minutes);
+  return plan.segments.map(function(s){
+    return '<div class="home-plan-row"><span><b>'+esc(s.name)+'</b><small>'+esc(s.desc)+'</small></span>'+
+      '<b>'+Math.floor(s.seconds/60)+":"+(s.seconds%60<10?"0":"")+(s.seconds%60)+'</b></div>';
+  }).join("");
+}
+function openHomeWorkout(minutes){
+  if(!isPro()){ openPaywall("אימון בית בלי סל"); return; }
+  var plan=homeWorkoutPlan(minutes);
+  openScreen('<div class="topbar"><button class="back" onclick="closeScreen();render()" aria-label="חזרה">›</button>'+
+  '<h2>אימון בית בלי סל · '+plan.minutes+' דקות</h2></div>'+
+  '<div class="wrap"><p class="sec-sub" style="margin-top:16px">כדור וקצת מקום, זה הכול. הטיימר מצפצף ורוטט בכל מעבר, אז לא צריך לגעת בטלפון תוך כדי כדרור.'+
+  (plan.weakHand?' הבלוק המרכזי בנוי על יד '+esc(plan.weakHand)+' החלשה שלך.':"")+
+  (plan.legPain?' בגלל כאב קרסול או ברך מהשאלון, אין ריצה ואין קפיצות באימון הזה.':"")+'</p>'+
+  '<div class="callout" style="margin-bottom:14px">מתחילים בחימום, לא ישר כוח. אם יש כאב חד, עוצרים ומדברים עם מבוגר או רופא. שריפה בשריר זה בסדר, כאב במפרק זה סימן לעצור.</div>'+
+  '<div class="card">'+homePlanPreviewHtml(plan.minutes)+'</div>'+
+  '<button class="btn orange block" style="margin-top:16px" onclick="startHomeWorkout('+plan.minutes+')">התחל '+plan.minutes+' דקות</button>'+
+  '<button class="btn ghost block" style="margin-top:10px" onclick="openHomeWorkout('+(plan.minutes===15?30:15)+')">החלף ל־'+(plan.minutes===15?30:15)+' דקות</button></div>');
+}
+function startHomeWorkout(minutes){
+  if(!isPro()){ openPaywall("אימון בית בלי סל"); return; }
+  ensureAudio(); requestWake();
+  var plan=homeWorkoutPlan(minutes);
+  homeRun={plan:plan,idx:0,left:plan.segments[0].seconds,endsAt:Date.now()+plan.segments[0].seconds*1000,
+    paused:false,timer:null,startedAt:Date.now(),saved:false};
+  renderHomeRun();
+  beep(880,180,0);
+  if(navigator.vibrate) navigator.vibrate(60);
+  homeRun.timer=setInterval(homeTick,250);
+}
+function homeElapsedSeconds(){
+  if(!homeRun) return 0;
+  var done=homeRun.plan.segments.slice(0,homeRun.idx)
+    .reduce(function(s,x){return s+x.seconds;},0);
+  return done+(homeRun.plan.segments[homeRun.idx].seconds-homeRun.left);
+}
+function renderHomeRun(){
+  var r=homeRun; if(!r) return;
+  var seg=r.plan.segments[r.idx];
+  var next=r.plan.segments[r.idx+1];
+  openScreen('<div class="topbar"><button class="back" onclick="quitHomeWorkout()" aria-label="יציאה">✕</button>'+
+  '<h2>אימון בית · '+r.plan.minutes+' דקות</h2><span class="tag">'+(r.idx+1)+'/'+r.plan.segments.length+'</span></div>'+
+  '<div class="wrap" style="text-align:center"><p class="sec-sub" style="margin-top:18px">'+esc(seg.type)+'</p>'+
+  '<h2 class="sec" style="font-size:34px;margin:4px 0">'+esc(seg.name)+'</h2>'+
+  '<div class="home-timer" id="homeTimer">'+fmtTime(Math.ceil(r.left))+'</div>'+
+  '<div class="bar home-progress"><i id="homeProgress" style="width:'+
+    Math.round(homeElapsedSeconds()/r.plan.totalSeconds*100)+'%"></i></div>'+
+  '<p style="font-weight:700;color:var(--muted);line-height:1.65;max-width:560px;margin:16px auto">'+esc(seg.desc)+'</p>'+
+  '<p style="font-weight:900;color:var(--navy)">'+(next?"הבא: "+esc(next.name):"זה הבלוק האחרון")+'</p>'+
+  '<div class="tool-actions" style="margin-top:18px">'+
+  '<button class="btn orange" id="homePauseBtn" onclick="toggleHomePause()">'+(r.paused?"המשך":"השהה")+'</button>'+
+  '<button class="btn ghost" onclick="skipHomeSegment()">דלג לבלוק הבא</button></div>'+
+  '<button class="btn ghost block" style="margin-top:10px" onclick="quitHomeWorkout()">סיים בלי לשמור</button></div>');
+}
+function homeTick(){
+  var r=homeRun; if(!r||r.paused) return;
+  r.left=Math.max(0,(r.endsAt-Date.now())/1000);
+  var timer=$("homeTimer"), bar=$("homeProgress");
+  if(timer) timer.textContent=fmtTime(Math.ceil(r.left));
+  if(bar) bar.style.width=Math.round(homeElapsedSeconds()/r.plan.totalSeconds*100)+"%";
+  if(r.left<=0) advanceHomeSegment();
+}
+function advanceHomeSegment(){
+  var r=homeRun; if(!r) return;
+  if(r.idx>=r.plan.segments.length-1){ finishHomeWorkout(); return; }
+  r.idx++;
+  r.left=r.plan.segments[r.idx].seconds;
+  r.endsAt=Date.now()+r.left*1000;
+  r.paused=false;
+  beep(880,180,0); beep(880,180,0.24);
+  if(navigator.vibrate) navigator.vibrate([60,40,60]);
+  renderHomeRun();
+}
+function skipHomeSegment(){
+  if(!isPro()){ openPaywall("אימון בית בלי סל"); return; }
+  if(homeRun) advanceHomeSegment();
+}
+function toggleHomePause(){
+  var r=homeRun; if(!r) return;
+  if(r.paused){
+    r.paused=false; r.endsAt=Date.now()+r.left*1000;
+  }else{
+    r.left=Math.max(0,(r.endsAt-Date.now())/1000); r.paused=true;
+  }
+  renderHomeRun();
+}
+function stopHomeTimer(){
+  if(homeRun&&homeRun.timer){ clearInterval(homeRun.timer); homeRun.timer=null; }
+}
+function quitHomeWorkout(){
+  stopHomeTimer(); homeRun=null; releaseWake(); closeScreen(); render();
+}
+function finishHomeWorkout(){
+  var r=homeRun; if(!r||r.saved) return;
+  r.saved=true; stopHomeTimer(); releaseWake();
+  beep(880,180,0); beep(880,180,0.24); beep(1175,320,0.48);
+  if(navigator.vibrate) navigator.vibrate([80,50,80,50,140]);
+  var rec={id:Date.now()+"-home",date:new Date().toISOString(),drillId:"home-no-hoop",
+    name:"אימון בית בלי סל · "+r.plan.minutes+" דקות",cat:"athletic",kind:"reps",
+    makes:0,attempts:0,reps:0,bestStreak:0,seconds:r.plan.totalSeconds,zones:{},
+    workoutId:"home-"+Date.now()};
+  store.sessions.push(rec);
+  store.homeWorkouts=(store.homeWorkouts||[]).concat([
+    {date:rec.date,minutes:r.plan.minutes,completed:true}]).slice(-100);
+  save(); checkMission();
+  var minutes=r.plan.minutes;
+  homeRun=null;
+  openScreen('<div class="wrap" style="padding-top:40px;text-align:center">'+
+  '<div style="font-size:60px">🏠</div><h2 class="sec">אימון בית של '+minutes+' דקות הושלם</h2>'+
+  '<p class="sec-sub">נשמר בהיסטוריה וברצף, בלי לגעת באחוזי הקליעה. ביום בלי מגרש, זה בדיוק מה ששומר על הקצב.</p>'+
+  '<button class="btn orange block" onclick="openWeeklyReport()">ראה את הדוח השבועי</button>'+
+  '<button class="btn ghost block" style="margin-top:10px" onclick="closeScreen();go(\'home\')">חזרה הביתה</button></div>');
+  toast("אימון הבית נשמר");
+}
+function newPremiumHomeCardHtml(){
+  if(!isPro()){
+    return '<section class="card" style="margin-top:14px;border:2px solid #ffd2b8">'+
+    '<b style="font-size:20px;font-weight:900">דוח שבועי, כרטיס שחקן ואימון בית</b>'+
+    '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:6px 0 12px">במנוי: דוח שבועי אוטומטי מהנתונים שלך, כרטיס שחקן לשיתוף בלי דירוג מומצא, ואימון בית של 15 או 30 דקות בלי סל.</p>'+
+    '<button class="btn" onclick="openPaywall(\'דוח שבועי, כרטיס שחקן ואימון בית\')">פתח במנוי</button></section>';
+  }
+  var r=weeklyReportData();
+  return '<section class="card" style="margin-top:14px;border:2px solid #ffd2b8">'+
+  '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:20px;font-weight:900">השבוע שלך</b>'+
+  '<span style="margin-inline-start:auto;font-weight:900;color:var(--orange)">'+r.cur.workouts+' אימונים · רצף '+r.streak+' ימים</span></div>'+
+  '<p style="color:var(--muted);font-weight:700;line-height:1.55;margin:8px 0 12px">'+esc(r.focus)+'</p>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="openWeeklyReport()">הדוח השבועי</button>'+
+  '<button class="btn ghost" onclick="closeScreen();go(\'progress\')">כרטיס שחקן</button>'+
+  '<button class="btn ghost" onclick="openHomeWorkout(15)">אימון בית בלי סל</button></div></section>';
+}
+function newPremiumToolsHtml(){
+  var r=weeklyReportData(), d=playerCardData();
+  return '<section class="card premium-tool"><h3>דוח שבועי אוטומטי</h3>'+
+  '<p>7 הימים האחרונים מול השבוע שלפניהם: אימונים, זריקות ואחוזים, משחקים, רצף, מה השתפר ומה המיקוד לשבוע הבא. רק מהנתונים שלך.'+
+  (r.smallSample?" המדגם עוד קטן, והדוח אומר את זה בפנים.":"")+'</p>'+
+  '<div class="next-training">השבוע: <b>'+r.cur.workouts+' אימונים</b> · '+
+  (r.cur.shots?r.cur.makes+"/"+r.cur.shots+" זריקות ("+r.cur.pct+"%)":"עוד אין זריקות רשומות")+
+  ' · רצף '+r.streak+' ימים</div>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="openWeeklyReport()">פתח את הדוח השבועי</button>'+
+  '<button class="btn ghost" onclick="copyWeeklyReport()">העתק סיכום</button></div></section>'+
+
+  '<section class="card premium-tool"><h3>כרטיס שחקן לשיתוף</h3>'+
+  '<p>כרטיס שחקן מקורי של Top Player עם השם, העמדה והנתונים האמיתיים שלך. בלי דירוג כולל מומצא: מה שלא נרשם מופיע כ״עוד אין נתון״.</p>'+
+  '<canvas id="playerCard" class="player-card-preview" width="1080" height="1350" aria-label="תצוגה מקדימה של כרטיס השחקן"></canvas>'+
+  '<div class="tool-actions"><button class="btn" onclick="sharePlayerCard()">שתף כרטיס שחקן</button>'+
+  '<button class="btn ghost" onclick="downloadPlayerCard()">הורד תמונה</button></div></section>'+
+
+  '<section class="card premium-tool"><h3>אימון בית בלי סל</h3>'+
+  '<p>15 או 30 דקות של כדרור, רגליים, קואורדינציה וכוח משקל גוף, עם חימום קודם, טיימר, צפצופים ורטט.'+
+  (d.position?"":"")+
+  ((store.answers||{}).weakHand&&store.answers.weakHand!=="שתיהן חזקות"
+    ?" הבלוק המרכזי עובד על יד "+esc(store.answers.weakHand)+" החלשה שלך.":"")+
+  ' האימון נשמר בהיסטוריה וברצף, בלי לגעת באחוזי הקליעה.</p>'+
+  '<div class="tool-actions"><button class="btn orange" onclick="openHomeWorkout(15)">אימון בית · 15 דקות</button>'+
+  '<button class="btn ghost" onclick="openHomeWorkout(30)">אימון בית · 30 דקות</button></div></section>';
+}
+
+
 /* ---------- premium tools (pro / active trial only) ---------- */
 function premiumToolsHtml(){
   if(!isPro()){
@@ -7504,6 +8011,9 @@ function premiumToolsHtml(){
       '<li><span class="no">✕</span> האימון הבא שלי לפי המאמן והמשחק האחרון</li>'+
       '<li><span class="no">✕</span> לפני ואחרי משחק עם מטרה וסיכום קצר</li>'+
       '<li><span class="no">✕</span> יצירת אתגר מול חבר עם קישור</li>'+
+      '<li><span class="no">✕</span> דוח שבועי אוטומטי מהנתונים שלך</li>'+
+      '<li><span class="no">✕</span> כרטיס שחקן לשיתוף בלי דירוג מומצא</li>'+
+      '<li><span class="no">✕</span> אימון בית בלי סל של 15 או 30 דקות</li>'+
       '<li><span class="no">✕</span> כרטיס שיתוף התקדמות לאינסטגרם</li>'+
       '<li><span class="no">✕</span> תזכורת אימון בימי האימון לבד שבחרת, עם מעקב רצף</li>'+
       '<li><span class="no">✕</span> ניתוח זריקה מסרטון, פריים־פריים עם רשימת בדיקה</li>'+
@@ -7531,6 +8041,7 @@ function premiumToolsHtml(){
   '<div class="tool-actions"><button class="btn orange" onclick="openLocalDuelSetup()">אתגר באותו מגרש</button>'+
   '<button class="btn ghost" onclick="openDuelCreate()">שלח קישור לחבר</button></div></section>'+
 
+  newPremiumToolsHtml()+
   '<section class="card premium-tool"><h3>כרטיס שיתוף התקדמות</h3>'+
   '<p>תמונה אנכית לסטורי עם הנתונים האמיתיים שלך: אחוזי קליעה, רצף ימים וגרף נקודות במשחקים. '+
   (m.totalShots||(store.games||[]).length?"":"עוד אין נתונים, אז הכרטיס מראה מצב ריק ברור בלי מספרים מומצאים.")+'</p>'+
